@@ -50,12 +50,12 @@ function ln_lvhSetup(host){const w=host.querySelector('#tk_lvhOut')&&host.queryS
   /* answered flags are set in the capture phase, before the tool recalculates; the verdict is re-checked when its output changes */
   w.addEventListener('input',e=>{const sl=e.target.closest&&e.target.closest('.tk-sl');if(sl)ans.add(sl.dataset.k);},true);
   w.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.tk-sl .tk-pm,.tk-segrow .tool');if(t){const r=t.closest('.tk-sl,.tk-segrow');if(r)ans.add(r.dataset.k);}},true);
-  new MutationObserver(()=>{if(!LN_ST.lvhBusy)ln_lvhPost();}).observe(out,{childList:true});ln_lvhPost();}
+  new MutationObserver(()=>ln_lvhPost()).observe(out,{childList:true});ln_lvhPost();}
 function ln_lvhPost(){const L=LN_ST.lvh;if(!L||!L.w.isConnected)return;const w=L.w,out=w.querySelector('#tk_lvhOut');if(out.querySelector('[data-ln-settle],[data-ln-settled="0"]'))return;const v=tk_read(w);const R=ln_lvhRanges(w);
   const keys=[...w.querySelectorAll('.tk-sl,.tk-segrow')].map(x=>x.dataset.k);const open=keys.filter(k=>!L.ans.has(k));
   const lo=ln_lvhEval(ln_lvhExt(v,L.ans,R,false,'lv')),hi=ln_lvhEval(ln_lvhExt(v,L.ans,R,true,'lv'));
   const rlo=ln_lvhEval(ln_lvhExt(v,L.ans,R,false,'rv')),rhi=ln_lvhEval(ln_lvhExt(v,L.ans,R,true,'rv'));
-  const lvOk=lo.lv===hi.lv,reOk=lo.re===hi.re,rvOk=rlo.rv===rhi.rv;LN_ST.lvhBusy=true;
+  const lvOk=lo.lv===hi.lv,reOk=lo.re===hi.re,rvOk=rlo.rv===rhi.rv;
   try{out.dataset.lnSettled=[lvOk,reOk,rvOk].map(x=>x?1:0).join('');out.dataset.lnOpen=open.length;
     const vs=out.querySelectorAll('.tk-verdict');const tail=' '+open.length+' item'+(open.length===1?'':'s')+' still open.';
     if(vs[0]&&!lvOk)vs[0].outerHTML=ln_stBox('Left ventricle: no verdict yet','The verdict could still range from '+({good:'no criteria met',one:'one criterion met',bad:'suggests LVH'})[lo.lv]+' to '+({good:'no criteria met',one:'one criterion met',bad:'suggests LVH'})[hi.lv]+'. Set each voltage and answer each context item.'+tail);
@@ -63,7 +63,7 @@ function ln_lvhPost(){const L=LN_ST.lvh;if(!L||!L.w.isConnected)return;const w=L
     if(!reOk){const row=[...out.querySelectorAll('.tk-cr')].find(r=>/Romhilt-Estes/.test((r.querySelector('b')||{}).textContent||''));
       if(row){row.classList.remove('met','near');const b=row.querySelector('.tk-badge');if(b)b.textContent='Not settled';const val=row.querySelector('.tk-val');if(val)val.textContent=lo.pts+'–'+hi.pts+' points possible';row.dataset.lnSettled='0';}}
 }
-  finally{setTimeout(()=>{LN_ST.lvhBusy=false;},0);}}
+  finally{}}
 LN_ST.lvhEval=ln_lvhEval;
 ln_stWrap('toollvh',ln_lvhSetup);
 
@@ -76,17 +76,16 @@ function ln_ptSetup(host){const out=host.querySelector('#tk_ptOut');if(!out)retu
   const sl=w.querySelector('.tk-sl[data-k="pre"]');if(sl)sl.querySelector('output').innerHTML='<span class="muted">not set</span>';
   w.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('.tk-finds .tool')){st.find=true;st.band=false;}else if(e.target.closest('#tk_band .tool'))st.band=true;else if(e.target.closest('.tk-sl[data-k="pre"] .tk-pm'))st.pre=true;},true);
   w.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('.tk-sl[data-k="pre"]'))st.pre=true;},true);
-  new MutationObserver(()=>{if(!LN_ST.ptBusy)ln_ptPost2();}).observe(out,{childList:true});ln_ptPost2();}
+  new MutationObserver(()=>{if(!LN_ST.pt||!LN_ST.pt.out.querySelector('[data-ln-settle]'))ln_ptPost2();}).observe(out,{childList:true});ln_ptPost2();}
 function ln_ptPost2(){const P=LN_ST.pt;if(!P||!P.w.isConnected)return;const {w,out,st}=P;
   const pre=+w.querySelector('.tk-sl[data-k="pre"] input[type=range]').value/100;
   const bandBtn=w.querySelector('#tk_band .tool[aria-pressed="true"]');const band=(st.find||st.band)&&bandBtn?bandBtn.dataset.v:null;
   const lrs=band?[LN_LR[band]]:[2,10];const ps=st.pre?[pre]:[.01,.99];
   const lo=ln_ptPost(Math.min(...ps),Math.min(...lrs)),hi=ln_ptPost(Math.max(...ps),Math.max(...lrs));
   const settled=ln_ptLab(lo)===ln_ptLab(hi);out.dataset.lnSettled=settled?'1':'0';
-  if(!settled){LN_ST.ptBusy=true;const open=[!st.find&&!st.band?'the ECG finding':null,!st.pre?'your pre-test probability':null].filter(Boolean);
+  if(!settled){const open=[!st.find&&!st.band?'the ECG finding':null,!st.pre?'your pre-test probability':null].filter(Boolean);
     out.innerHTML=ln_stBox('No verdict yet','Still open: '+(open.join(' and ')||'one item')+'. After the ECG it could still land anywhere from '+ln_ptLab(lo)+' (≈'+Math.round(lo*100)+'%) to '+ln_ptLab(hi)+' (≈'+Math.round(hi*100)+'%).');
-    if(!st.find&&!st.band)w.querySelectorAll('#tk_band .tool').forEach(b=>b.setAttribute('aria-pressed','false'));
-    setTimeout(()=>{LN_ST.ptBusy=false;},0);}}
+    if(!st.find&&!st.band)w.querySelectorAll('#tk_band .tool').forEach(b=>b.setAttribute('aria-pressed','false'));}}
 ln_stWrap('toolpretest',ln_ptSetup);
 
 /* ---- 4. Athlete & OH screening outcome ---- */
