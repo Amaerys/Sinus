@@ -60,7 +60,9 @@ const SY_PARTS=(function(){
        not compare .at/.rank or union .done there); finals union; focus, off and notes newest. */
     cloop:R_('fields',{reviews:'map',note:'map',finals:'log'}),
     /* lane 6: S.mast={patternId:{…}}: per pattern, newest edit wins on a clash */
-    mast:R_('fields','map')};
+    mast:R_('fields','map'),
+    /* lane 6: S.fmt (format ladder per pattern) and S.fade (hint level per drill): per key, newest edit wins */
+    fmt:R_('fields','map'),fade:R_('fields','map')};
   const shardOf=k=>MERGE_RULES[k]?MERGE_RULES[k].shard:'whole';
   const unregistered=s=>Object.keys(s||{}).filter(k=>!Object.prototype.hasOwnProperty.call(MERGE_RULES,k));
 

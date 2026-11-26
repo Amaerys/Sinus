@@ -63,7 +63,7 @@ function h2_ringsHtml(cls){const R=h2_rings();
 function h2_openRing(i){const r=h2_rings()[i];if(r&&typeof r.open==='function')r.open();}
 function h2_detail(title,html){openSheet('<div class="sh-head"><h2 class="h2-shh">'+esc(title)+'</h2><button class="tool" data-close>Close</button></div><div class="h2-det">'+html+'</div>');}
 function h2_todaySheet(){const X=h2_X();const min=X.uiMin();const aim=X.N[min]||8;const rt=h2_n(X.readToday());
-  let ok=0,n=0;try{const t0=new Date();t0.setHours(0,0,0,0);(mxS().log||[]).forEach(r=>{if(Array.isArray(r)&&r[0]>=t0.getTime()){n++;if(r[2])ok++;}});}catch(e){}
+  let ok=0,n=0;try{const t0=new Date();t0.setHours(0,0,0,0);(mxS().log||[]).forEach(r=>{if(Array.isArray(r)&&r[0]>=t0.getTime()&&r[5]!=='n'){n++;if(r[2])ok++;}});}catch(e){}
   const last=h2_mixToday();
   h2_detail('Today, '+X.dmy(),'<div class="h2-tdy"><p><b class="mono">'+rt+'</b> ECG'+(rt===1?'':'s')+' read today. The aim is <b class="mono">'+aim+'</b>, the size of your '+min+'-minute mix.</p>'+
     (n?'<p>'+ok+' of '+n+' right ('+Math.round(ok/n*100)+'%).</p>':'')+(last?'<p>Today’s mix: '+last.c+' of '+last.n+' right.</p>':'<p>No mix taken yet today.</p>')+
