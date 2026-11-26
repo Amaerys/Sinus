@@ -7410,7 +7410,7 @@ function renderRealInfo(el,o,hidden){const S=RSRC[o.ds]||{};
 /* ---- lesson card ---- */
 let lrv=null;
 function renderLessonReal(id){const el=$('lReal');el.hidden=true;
-  loadReal().then(()=>{if(curLesson!==id)return;const L=(REAL.byPat[id]||[]);if(!L.length){el.hidden=true;return;}el.hidden=false;
+  loadReal().then(()=>{if(curLesson!==id)return;const seen=new Set();const L=(REAL.byPat[id]||[]).filter(o=>{const k=o.ds+'|'+o.rec;if(seen.has(k))return false;seen.add(k);return true;});/* one card per recording: several strips can come from one record */if(!L.length){el.hidden=true;return;}el.hidden=false;
     el.innerHTML='<div class="qline"><div><div class="eyebrow">Real ECGs</div><h2 class="ch" style="margin:4px 0 0">'+L.length+' real recording'+(L.length>1?'s':'')+' labelled with this pattern</h2></div></div><div class="rlrow">'+L.slice(0,12).map((o,k)=>'<button class="card rlc sm" data-lri="'+o._i+'"><canvas class="dxthumb" data-lrth="'+o._i+'" role="img" aria-label="Real ECG thumbnail"></canvas><span class="mono muted">'+esc((RSRC[o.ds]||{}).short||o.ds)+' '+esc(o.rec)+'</span></button>').join('')+'</div><div id="lrV"></div><div id="lrInfo"></div>';
     lrv=null;const cvs=[...el.querySelectorAll('[data-lrth]')];let k=0;const step=()=>{if(k>=cvs.length||curLesson!==id)return;const c=cvs[k++];drawRealThumb(c,REAL.recs[+c.dataset.lrth]).catch(()=>{}).then(()=>setTimeout(step,0));};step();
     el.querySelector('.rlrow').addEventListener('click',async e=>{const b=e.target.closest('[data-lri]');if(!b)return;const o=REAL.recs[+b.dataset.lri];if(!lrv)lrv=Viewer($('lrV'),{noNew:true});const D=await decodeReal(o);lrv.set(D,[],'Real ECG');lrv.setFocus(false);lrv.showFocusBtn(!!(o.beats&&o.beats.length));renderRealInfo($('lrInfo'),o,false);});
@@ -8244,7 +8244,7 @@ function kitSheet(title,sub,items,extra){kitClose();const w=document.createEleme
   document.body.appendChild(w);KIT.sheet=w;w.querySelector('.kit-scrim').onclick=kitClose;
   w.querySelectorAll('[data-kit]').forEach(b=>b.onclick=()=>{const k=b.dataset.kit;kitClose();if(k!=='x')items[+k].run();});
   const f=w.querySelector('.it:not([disabled])')||w.querySelector('.cancel');if(f)f.focus({preventScroll:true});
-  const sh=w.querySelector('.kit-sheet');let y0=null;sh.addEventListener('pointerdown',e=>{if(e.target.closest('button,input'))return;y0=e.clientY;sh.setPointerCapture(e.pointerId);});sh.addEventListener('pointermove',e=>{if(y0==null)return;sh.style.transform='translateY('+Math.max(0,e.clientY-y0)+'px)';});sh.addEventListener('pointerup',e=>{if(y0==null)return;const d=e.clientY-y0;y0=null;if(d>70)kitClose();else sh.style.transform='';});
+  const sh=w.querySelector('.kit-sheet');let y0=null;sh.addEventListener('pointerdown',e=>{if(e.target.closest('button,input')||sh.scrollTop>0)return;y0=e.clientY;sh.setPointerCapture(e.pointerId);});sh.addEventListener('pointercancel',()=>{y0=null;sh.style.transform='';});sh.addEventListener('pointermove',e=>{if(y0==null)return;sh.style.transform='translateY('+Math.max(0,e.clientY-y0)+'px)';});sh.addEventListener('pointerup',e=>{if(y0==null)return;const d=e.clientY-y0;y0=null;if(d>70)kitClose();else sh.style.transform='';});
   return w;}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&KIT.sheet){e.stopImmediatePropagation();kitClose();}},true);
 
@@ -9556,7 +9556,9 @@ function cuBuildWeek(host){const now=Date.now(),W=cuWeekData(now-7*DAY,now+1),P=
     else if(t.dataset.wnode)cuNode(t.dataset.wnode);});}
 function cuTrend(W,P){const d=Math.round(W.c/W.n*100)-Math.round(P.c/P.n*100);return d>2?'Accuracy up '+d+' points.':d<-2?'Accuracy down '+(-d)+' points.':'Accuracy steady.';}
 function cuSrcLine(src){const N={q:'quiz',s:'daily sessions',r:'reading room',x:'structured reads',e:'level exams',d:'ECG of the day',b:'benchmarks and boss fights',w:'warm-up',g:'super glue',f:'games',l:'differential drills',o:'other'};
-  const k=Object.keys(src).sort((a,b)=>src[b]-src[a]);return 'From '+k.map(x=>src[x]+' '+(N[x]||'other')).join(', ')+'.';}
+  const k=Object.keys(src).sort((a,b)=>src[b]-src[a]);const tot=k.reduce((a,x)=>a+(+src[x]||0),0);const aw=n=>n===1?'answer':'answers';
+  if(k.length===1)return 'From '+tot+' '+(N[k[0]]||'other')+' '+aw(tot)+'.';
+  return 'From '+tot+' '+aw(tot)+': '+k.map(x=>src[x]+' '+(N[x]||'other')).join(', ')+'.';}
 
 /* ---- registration and exports ---- */
 (function(){const P={id:'path',name:'Your competency map',intro:'Every pattern in four tiers, from foundations to expert. See what is solid, what to learn next, and certify each tier with an exam.',eyebrow:'Your path',mode:true,sec:'home',build(host){if(CE&&CE.host===host)cuStop();CE=null;cuBuildPath(host);}};
@@ -14350,14 +14352,16 @@ document.addEventListener('keydown',e=>{if(!MK.run||!MK.host||!MK.host.isConnect
 function pfHtml(){const nm=profName()||'Sinus user';const log=(mxS().log||[]).filter(r=>r[5]!=='n');const now=Date.now();
   const A=mkAreas();const sf=mkSafety();const H=mkS().hist.slice(-6).reverse();
   const met=new Set(Object.keys(S.stats||{}).filter(id=>S.stats[id]&&S.stats[id].n>0&&PAT[id]));log.forEach(r=>{if(PAT[r[1]])met.add(r[1]);});
-  const all=allIds();const cov=Math.round(all.filter(id=>met.has(id)).length/(all.length||1)*100);
-  const tiers=(typeof CU_LV!=='undefined'?CU_LV:[]).map(L=>{const ids=L.ids.filter(id=>PAT[id]&&!PAT[id].nq);return {n:L.n,name:L.name,tot:ids.length,met:ids.filter(id=>met.has(id)).length};});
+  /* one source of truth with the competency map: every pattern, in the map's tiers (cuLevelIds) */
+  const all=PATS.map(p=>p.id);const cov=Math.round(all.filter(id=>met.has(id)).length/(all.length||1)*100);
+  const tiers=(typeof CU_LV!=='undefined'?CU_LV:[]).map(L=>{const ids=cuLevelIds(L.n);return {n:L.n,name:L.name,tot:ids.length,met:ids.filter(id=>met.has(id)).length};});
+  const pl=(n,w,ws)=>'<b class="mono">'+n+'</b> '+(n===1?w:(ws||w+'s'));
   const real=log.filter(r=>r[4]).length,d30=log.filter(r=>now-r[0]<30*DAY).length;const days=new Set(log.map(r=>dkey(new Date(r[0])))).size;
   const reds=all.filter(mkRed);const redMet=reds.filter(id=>met.has(id)).length;
   return '<div class="d17-a4" id="d17Pf"><header><div><div class="eyebrow">Sinus · ECG learning portfolio</div><h2>'+esc(nm)+'</h2></div><div class="d17-pfd"><b class="mono">'+esc(dmy(new Date()))+'</b><span class="muted">'+(PROF_SLUG?'Profile: '+esc(nm):'Main profile')+'</span></div></header>'+
    '<section class="d17-pf2"><div><h3>Readiness by skill area</h3>'+A.L.map(x=>mkBar(x.name,x.score,x.score==null?'not enough answers yet':(x.n?x.n+' answers':''))).join('')+'</div>'+
    '<div><h3>Can’t-miss safety</h3><div class="d17-pfbig"><b class="mono">'+(sf.score==null?'–':sf.score+'%')+'</b><span>'+(sf.n?'caught '+sf.c+' of '+sf.n+' recent can’t-miss ECGs':'no can’t-miss ECGs answered yet')+'</span></div>'+
-   '<h3>ECGs read</h3><ul class="d17-kv"><li><b class="mono">'+log.length+'</b> answers logged</li><li><b class="mono">'+real+'</b> real recordings</li><li><b class="mono">'+d30+'</b> in the last 30 days</li><li><b class="mono">'+days+'</b> days of practice</li></ul></div></section>'+
+   '<h3>ECGs read</h3><ul class="d17-kv"><li>'+pl(log.length,'answer')+' logged</li><li>'+pl(real,'real recording')+'</li><li><b class="mono">'+d30+'</b> in the last 30 days</li><li>'+pl(days,'day')+' of practice</li></ul></div></section>'+
    '<section><h3>Coverage</h3><p class="d17-cov"><b class="mono">'+cov+'%</b> of '+all.length+' patterns met · can’t-miss patterns met: '+redMet+' of '+reds.length+'</p>'+(tiers.length?'<div class="d17-tiers">'+tiers.map(t=>mkBar('Tier '+t.n+' · '+t.name,Math.round(t.met/(t.tot||1)*100),t.met+' of '+t.tot)).join('')+'</div>':'')+'</section>'+
    '<section><h3>Mock exams</h3>'+(H.length?mkHistHtml(6):'<p class="muted">No mock exam yet.</p>')+'</section>'+
    '<footer>Scores come from practice ECGs in Sinus (generated tracings and open-licence real recordings). This is a personal learning record, not a certificate of competence. Printed '+esc(dmy(new Date()))+'.</footer></div>';}
@@ -14439,7 +14443,7 @@ function d17Tour(force){
     ()=>'<h2 id="d17TourH">Welcome to Sinus</h2><p>I beat at the rate of whatever ECG is on screen. What should I call you?</p><label class="d17-f"><span>Your name</span><input id="d17TName" type="text" maxlength="40" autocomplete="given-name" value="'+esc(profName())+'"></label><p class="note">It is shown on Home and on your portfolio. Colleagues can add their own profile in Settings.</p>',
     ()=>{const m=uiS().mixMin||15;return '<h2 id="d17TourH">How long do you usually have?</h2><p>Sessions are built from your weak spots and the time you pick. Change it any day.</p><div class="seg d17-mins" role="group" aria-label="Minutes per day">'+[5,10,15,25,40].map(v=>'<button class="tool" data-d17min="'+v+'" aria-pressed="'+(m===v)+'">'+v+' min</button>').join('')+'</div><p class="note">No streaks and no reminders: open Sinus when it suits you.</p>';},
     ()=>{const n=navEl();const tabs=n?[...n.querySelectorAll('[data-grp]')]:[];return '<h2 id="d17TourH">Five places to go</h2><ul class="d17-tabs">'+(tabs.length?tabs.map(b=>{const l=(b.textContent||'').trim();const k=(b.dataset.grp||l).toLowerCase();return '<li><b>'+esc(l)+'</b> '+esc(D17_TABS[k]||D17_TABS[l.toLowerCase()]||'')+'</li>';}).join(''):'<li>Use the tabs to move between Home, Learn, Practise, Tools and Me.</li>')+'</ul>';},
-    ()=>'<h2 id="d17TourH">Take a 10-ECG baseline</h2><p>Ten ECGs, real and generated, chosen to find your level. Your answers light up readiness, the can’t-miss score and the weak-spot map.</p><p class="note">About 5 minutes. No feedback until the end, then a review of every miss.</p>'];
+    ()=>'<h2 id="d17TourH">Take a 10-ECG baseline</h2><p>Ten ECGs, real and generated, chosen to find your level. Your answers light up readiness, the can’t-miss score and the weak-spot map.</p><p class="note">About '+MK_BASE+' minutes (about a minute an ECG). No feedback until the end, then a review of every miss.</p>'];
   function show(){stepEl.textContent=(i+1)+' / '+steps.length;body.innerHTML=steps[i]()+'<div class="btnrow d17-tnav">'+(i>0?'<button class="tool" data-d17back>← Back</button>':'')+
       (i<steps.length-1?'<button class="btn" data-d17next>Next →</button>':'<button class="btn" data-d17base>Start the baseline</button><button class="tool" data-d17end>Not now</button>')+'</div>';
     place();const f=body.querySelector('input,.btn');if(f)setTimeout(()=>f.focus({preventScroll:true}),30);}

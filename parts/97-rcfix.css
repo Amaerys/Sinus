@@ -1,0 +1,8 @@
+/* ===== release-check fixes (lane 9, parts/97-rcfix.css, 26/11/2026) ===== */
+/* 2. action sheets (the Home + sheet and every kitSheet): never taller than the screen; the list scrolls inside, anchored to the bottom */
+.kit-sheet{box-sizing:border-box;max-height:calc(100vh - 12px);max-height:calc(100dvh - max(12px,env(safe-area-inset-top,0px)));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-padding:12px 0}
+.kit-sheet:has(.cw-sheet){max-height:min(90vh,calc(100dvh - 12px))}
+/* 6. the severity chip in quiz feedback wraps instead of clipping */
+.fb .verdict{flex-wrap:wrap;row-gap:6px}
+.fb .verdict .dchip{flex:none}
+.dchip{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;max-width:100%}

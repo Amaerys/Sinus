@@ -281,3 +281,4 @@ window.SINUS_LEARN={mast:()=>JSON.parse(JSON.stringify(ln_mS())),info:id=>ln_inf
   family:ln_family,resolve:ln_resolve,leech:ln_isLeech,ready:()=>({areas:READY.areas().map(a=>({id:a.id,score:a.score,band:a.band,n:a.evidence.n,days:a.evidence.days})),safety:(s=>({score:s.score,band:s.band,n:s.evidence.n,days:s.evidence.days}))(READY.safety()),all:READY.evidence()}),
   test:LN_TEST};
 try{ln_evalAll();}catch(e){}
+ln_needs();   /* register the Home "needs you" item now, so the very first Home render lists a due re-check */

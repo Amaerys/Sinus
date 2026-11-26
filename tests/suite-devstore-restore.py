@@ -83,5 +83,21 @@ with sync_playwright() as p:
     bb.wait_for_timeout(400);C.ok(get(bb)=='a2','the other tab follows the restore (got %r)'%get(bb))
     C.ok(a.evaluate("()=>+sessionStorage.getItem('__loads')")<=2,'one reload only')
     C.ok(not errs,'no page errors: %r'%errs[:3]);ctx.close()
+
+    # 7. a well-formed but emptied copy ({} or {"xp":0}) in localStorage: progress comes back from the slots, and the next save never empties them
+    ctx,pg,errs=fresh(b)
+    n=lambda:pg.evaluate("()=>SINUS_RC.ev('(mxS().log||[]).length')")
+    pg.evaluate("()=>SINUS_RC.ev(\"(()=>{const m=mxS();for(let i=0;i<45;i++)m.log.push([Date.now()-i*60000,'af',1,3000,0,'q','t']);S.stats.af={n:45,c:45};return save();})()\")");settle(pg);mark(pg,'h1');settle(pg)
+    o=slots(pg,K);C.ok(o['A'] and o['B'],'hollow: both slots written')
+    for bad in ('{}','{"xp":0}'):
+        pg.evaluate("([k,v])=>{sessionStorage.setItem('__loads','0');localStorage.setItem(k,v)}",[K,bad]);pg.reload();ready(pg);pg.wait_for_timeout(600);ready(pg)
+        C.ok(n()==45,'hollow %s: the 45 answers are restored from the device store (got %r)'%(bad,n()))
+        mark(pg,'h-'+bad);settle(pg);mark(pg,'h2-'+bad);settle(pg)
+        cnt=pg.evaluate("k=>new Promise(res=>{const r=indexedDB.open('sinus-devstore',1);r.onsuccess=()=>{const t=r.result.transaction('slots'),st=t.objectStore('slots'),o=[];['A','B'].forEach(s=>{const q=st.get(k+'|'+s);q.onsuccess=()=>{try{o.push(JSON.parse(q.result.raw).mx.log.length);}catch(e){o.push(-1);}};});t.oncomplete=()=>{r.result.close();res(o);};};})",K)
+        C.ok(cnt==[45,45],'hollow %s: after two more saves both slots still hold 45 answers (%r)'%(bad,cnt))
+        C.ok(pg.evaluate("()=>+sessionStorage.getItem('__loads')")<=2,'hollow %s: one reload at most'%bad)
+    pg.evaluate("()=>SINUS_RC.ev('(Object.keys(S).forEach(k=>delete S[k]),S.xp=0,save())')");settle(pg)
+    o=slots(pg,K);C.ok(all(v and v['len']>200 for v in o.values()),'hollow write without Reset never replaces a slot with progress: %r'%o)
+    C.ok(not errs,'no page errors: %r'%errs[:3]);ctx.close()
     b.close()
 sys.exit(C.done())
