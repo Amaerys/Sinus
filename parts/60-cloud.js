@@ -61,6 +61,9 @@ const SY_PARTS=(function(){
     cloop:R_('fields',{reviews:'map',note:'map',finals:'log'}),
     /* lane 6: S.mast={patternId:{…}}: per pattern, newest edit wins on a clash */
     mast:R_('fields','map'),
+    home2:R_('fields','core','lane 2: {flagSeen}'),
+    links:R_('fields',{yz:{sent:'map'}},'lane 5: {yz:{sent,last,auto,week},cp,ho}'),
+    dsTest:R_('newest','core','lane 3 test hook (only under navigator.webdriver)'),
     /* lane 6: S.fmt (format ladder per pattern) and S.fade (hint level per drill): per key, newest edit wins */
     fmt:R_('fields','map'),fade:R_('fields','map')};
   const shardOf=k=>MERGE_RULES[k]?MERGE_RULES[k].shard:'whole';

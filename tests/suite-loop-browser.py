@@ -36,7 +36,7 @@ def seed():
             'srs': {'vt': {'b': 2, 'due': ms(T0) + 5 * 864e5}}}
 
 
-SYNC = {'kind': 'drive', 'client': 'test.apps.googleusercontent.com', 'dev': 'dtest12345', 'gtok': 'faketoken', 'gexp': ms(T0) + 30 * 864e5, 'paused': True}
+SYNC = {'kind': 'drive', 'client': 'test.apps.googleusercontent.com', 'dev': 'dtest12345', 'gtok': 'faketoken', 'gexp': ms(T0) + 30 * 864e5, 'paused': True, 'gscope': 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive'}
 
 
 def review(**kw):

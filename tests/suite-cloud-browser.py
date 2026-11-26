@@ -23,10 +23,8 @@ S0 = {'v': 2, 'xp': 0, 'best': 0, 'streak': 0, 'studied': {'af': 1}, 'meas': {'n
 INIT = open(os.path.join(H, 'fake-drive.js')).read() + """
 ;(function(){window.__drive=createFakeDrive();const f0=window.fetch.bind(window);
  window.fetch=(u,o)=>{const s=String(u&&u.url||u);if(/^https:\\/\\/www\\.googleapis\\.com\\//.test(s))return window.__drive.fetch(s,o);if(/accounts\\.google\\.com|oauth2\\.googleapis/.test(s))return Promise.resolve(new Response('{}'));return f0(u,o);};
- window.__card={rows:[],states:[],refresh:0};
- window.DATACARD={addRow(fn){window.__card.rows.push(fn);},state(fn){window.__card.states.push(fn);},refresh(){window.__card.refresh++;}};
  try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',%s);
-  if(!localStorage.getItem('sinus_sync'))localStorage.setItem('sinus_sync',JSON.stringify({kind:'drive',client:'test.apps.googleusercontent.com',gtok:'tok-test',gexp:Date.now()+864e5}));}catch(e){}
+  if(!localStorage.getItem('sinus_sync'))localStorage.setItem('sinus_sync',JSON.stringify({kind:'drive',client:'test.apps.googleusercontent.com',gtok:'tok-test',gexp:Date.now()+864e5,gscope:'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive'}));}catch(e){}
 })();""" % json.dumps(json.dumps(S0))
 
 with sync_playwright() as p:
@@ -57,9 +55,12 @@ with sync_playwright() as p:
     check(ok and 'sinus-core.json' in fs and len([f for f in fs if f.startswith('sinus-part-')]) >= 10, 'the app writes sinus-core.json and the part files (%d files)' % len(fs))
     st = pg.evaluate("CLOUD.state()")
     check(st['kind'] == 'drive' and st['words'].startswith('Saved to Drive at '), 'CLOUD.state() says it in plain words: ' + st['words'])
-    card = pg.evaluate("({rows:__card.rows.map(f=>f()),states:__card.states.map(f=>f()),refresh:__card.refresh})")
-    check(len(card['rows']) == 1 and card['rows'][0]['k'] == 'Google Drive' and card['rows'][0]['s'] == 'ok' and card['states'][0]['level'] == 'saved' and card['refresh'] > 0,
-          'the "Your data" card gets one Drive row and its state (%s / %s)' % (card['rows'][0] if card['rows'] else None, card['states'][0] if card['states'] else None))
+    # lane 3's real card: mount it in a scratch box and read the Google Drive row and the card's sentence
+    card = pg.evaluate("""(()=>{let sb=document.getElementById('__cardBox');if(!sb){sb=document.createElement('div');sb.id='__cardBox';sb.hidden=true;document.body.append(sb);}
+      sb.innerHTML='';DATACARD.mount(sb);const rows=[...sb.querySelectorAll('.ds-row')].filter(r=>r.querySelector('dt').textContent==='Google Drive').map(r=>({v:r.querySelector('dd').textContent,s:r.dataset.s}));
+      return {rows,cur:DATACARD.current()};})()""")
+    check(len(card['rows']) == 1 and card['rows'][0]['v'].startswith('Saved to Drive at') and card['rows'][0]['s'] == 'ok' and card['cur']['level'] == 'saved',
+          'the "Your data" card shows one Google Drive row and a saved state (%s / %s)' % (card['rows'], card['cur']))
 
     print('one edit = one part up')
     adv(20000)   # let the hub status and daily backup settle, and send what the app itself filled in lazily (S.curr.rk …)
@@ -96,7 +97,7 @@ with sync_playwright() as p:
     pg.evaluate("__drive.faults.status500=99"); edit("S.stats.wpw.n+=1")
     pg.evaluate("void CLOUD.syncNow()")
     until("CLOUD.state().status==='error'", 120000)
-    st = pg.evaluate("({s:CLOUD.state(),now:Date.now(),c:__card.states[0]()})")
+    st = pg.evaluate("({s:CLOUD.state(),now:Date.now(),c:DATACARD.current()})")
     gap = (st['s']['next'] - st['now']) / 1000
     check(st['s']['status'] == 'error' and 25 <= gap <= 31 and 'Next try at' in st['s']['words'] and st['c']['level'] == 'notsaved' and st['c']['retryAt'] == st['s']['next'],
           'Google failing: "%s" (next try in %d s, card level %s)' % (st['s']['words'], gap, st['c']['level']))
