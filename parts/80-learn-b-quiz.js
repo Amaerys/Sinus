@@ -140,7 +140,7 @@ function ln_roundKey(){try{const s=ROUND.state();return dkey()+':'+s.leg;}catch(
 {const _d=dueIds;dueIds=function(){const a=_d.apply(this,arguments);
   try{if(!ln_noRc){const inRound=ln_roundLeg()==='due'||(!ln_roundLeg()&&location.hash==='#concept-round');if(inRound&&LN_RC.seen!==ln_roundKey())ln_dueChecks().forEach(id=>{if(!a.includes(id))a.push(id);});}}catch(e){}
   return a;};}
-{const _qp=quizPool;quizPool=function(){ln_noRc=true;try{return _qp.apply(this,arguments);}finally{ln_noRc=false;}};}
+{const _qp=quizPool;quizPool=function(){if(LN_TEST.only&&PAT[LN_TEST.only])return [PAT[LN_TEST.only]];ln_noRc=true;try{return _qp.apply(this,arguments);}finally{ln_noRc=false;}};}
 {const _go=go;go=function(v){try{if(v==='quiz'&&ln_roundLeg()==='due'&&LN_RC.seen!==ln_roundKey()&&ln_dueChecks().length){LN_RC.seen=ln_roundKey();LN_RC.round=true;LN_RC.run=null;return _go.call(this,'concept','recheck');}
     if(v!=='concept')LN_RC.round=false;}catch(e){}return _go.apply(this,arguments);};}
 
@@ -184,3 +184,6 @@ window.SINUS_LEARN.fmt=id=>ln_fmt(id);
 window.SINUS_LEARN.quiz=()=>({cur:Q.cur?Q.cur.id:null,answered:Q.answered,fam:LN_Q.fam?{pending:LN_Q.fam.pending,fam:LN_Q.fam.fam}:null,fmt:LN_Q.fmt,opts:(Q.opts||[]).slice(),exam:!!Q.exam,real:!!Q.realRec});
 window.SINUS_LEARN.rc=()=>LN_RC.run?{id:LN_RC.run.id,i:LN_RC.run.i,items:LN_RC.run.items.map(x=>x.id)}:null;
 window.SINUS_LEARN.rep=()=>LN_REP.run?{id:LN_REP.id,i:LN_REP.run.i,items:LN_REP.run.items.map(x=>x.id)}:{id:LN_REP.id};
+Object.assign(LN_TEST,{setRung:(a,r)=>{lad_S()[a]={r,h:[]};save();},dueIds:()=>dueIds(),measureAns:()=>M.ans,measureTask:()=>M.task,mcal:()=>mv&&mv.cal(),
+  mstart:()=>{try{const D=mv.data();return ln_fdStart(D,M.task);}catch(e){return null;}},nextQ:()=>{Q.cur=null;Q.exam=null;nextQ();},seedFade:(k,lv)=>{ln_fdS()[k]={lv,run:0};save();},
+  log:n=>mxS().log.slice(-(n||1)),mx:()=>mxS(),save:()=>save()});

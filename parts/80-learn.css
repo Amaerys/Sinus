@@ -54,3 +54,5 @@
 .ln-yn{display:inline-flex;gap:4px;margin-left:8px;vertical-align:middle}
 .ln-yn .tool{min-height:36px;padding:4px 10px}
 .ln-none{margin:4px 0 10px}
+.sg label:has(.ln-yn){flex-wrap:wrap;align-items:center}
+.sg label .ln-yn{margin-left:auto}

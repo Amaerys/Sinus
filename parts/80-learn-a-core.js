@@ -29,10 +29,11 @@ function ln_rows(id,since){const R=ln_index()[id]||[];return since?R.filter(r=>(
 function ln_earnInfo(id,since){const R=ln_rows(id,since).slice(-LN_RULE.win);const n=R.length,c=R.filter(r=>r[2]).length;
   const days=new Set(R.map(r=>dkey(new Date(+r[0]||0)))).size;const acc=n?c/n:0;
   return {n,c,acc,days,ok:n>=LN_RULE.n&&acc>=LN_RULE.acc-1e-9&&days>=LN_RULE.days,last:R.length?+R[R.length-1][0]:0};}
-function ln_due(m){return (m.base||m.at||0)+LN_OFF[Math.max(0,Math.min(LN_OFF.length-1,m.step||0))]*DAY;}
+/* due from the start of the local day, so a re-check is open the whole day */
+function ln_due(m){const d=new Date(m.base||m.at||0);d.setHours(0,0,0,0);d.setDate(d.getDate()+LN_OFF[Math.max(0,Math.min(LN_OFF.length-1,m.step||0))]);return d.getTime();}
 /* bring one pattern up to date: a missed re-check drops it to solid; enough evidence makes it mastered */
 function ln_eval(id,now){now=now||Date.now();const p=PAT[id];if(!p||p.nq)return false;const M=ln_mS();let m=M[id],ch=false;
-  if(m&&m.st==='m'){const lim=ln_due(m)+LN_GRACE*DAY;if(now>lim){m.st='s';m.drop=lim;m.why='missed';(m.h=m.h||[]).push([lim,0,'missed']);ch=true;}}
+  if(m&&m.st==='m'){const lim=ln_due(m)+(LN_GRACE+1)*DAY;if(now>=lim){m.st='s';m.drop=lim;m.why='missed';(m.h=m.h||[]).push([lim,0,'missed']);ch=true;}}
   if(!m||m.st!=='m'){const e=ln_earnInfo(id,m&&m.drop);
     if(e.ok){const t=Math.min(now,e.last||now);m=M[id]=Object.assign(m||{},{st:'m',at:t,base:t,step:0,why:''});(m.h=m.h||[]).push([t,1,'earned']);ch=true;}}
   return ch;}
@@ -111,6 +112,7 @@ function ln_homeNeed(v){const due=ln_dueChecks();let el=$('lnHomeNeed');
   if(!due.length){if(el)el.remove();return;}
   const mix=v.querySelector('.d3-mix');if(!mix)return;if(!el){el=document.createElement('div');el.id='lnHomeNeed';el.className='ln-hneed';mix.appendChild(el);}
   el.innerHTML='<p class="note"><b>'+due.length+' mastery re-check'+(due.length===1?'':'s')+' due:</b> '+due.slice(0,3).map(id=>esc(PAT[id].name)).join(', ')+(due.length>3?' and '+(due.length-3)+' more':'')+'.</p><button class="btn ghost" data-ln-go="recheck">Re-check now</button>';}
+try{let ln_moq=0;const vl=$('v-learn');if(vl)new MutationObserver(()=>{if(ln_moq)return;ln_moq=1;requestAnimationFrame(()=>{ln_moq=0;try{const h=$('d3Home');if(h&&!h.hidden&&!h.querySelector('[data-ln-band]'))ln_homeBands();else if(h&&!h.hidden&&ln_dueChecks().length&&!$('lnHomeNeed'))ln_homeNeed(h);}catch(e){}});}).observe(vl,{childList:true,subtree:true});}catch(e){}
 {const _rl=renderLearn;renderLearn=function(){const r=_rl.apply(this,arguments);try{ln_evalAll();ln_homeBands();ln_needs();}catch(e){}return r;};}
 
 /* ---- the mock exam gives a tier only with high evidence ---- */
