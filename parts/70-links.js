@@ -196,7 +196,7 @@ function lkStatusV2(st){const base=st.url||'https://sinus-ekg.github.io/Sinus-EK
   st.contract=2;st.drive={byTag:true};
   let due=0,open=0,safe=null,readToday=0;try{due=dueIds().length;}catch(e){}try{open=mbGroups().filter(r=>r.open).length;}catch(e){}
   try{const s=READY&&READY.safety?READY.safety():null;safe=s&&s.score!=null?s.score:null;}catch(e){}
-  try{const t0=new Date(today+'T00:00:00').getTime();readToday=(mxS().log||[]).filter(r=>r[0]>=t0).length;}catch(e){}
+  try{const t0=new Date(today+'T00:00:00').getTime();readToday=(mxS().log||[]).filter(r=>r[0]>=t0&&r[5]!=='n').length;}catch(e){}
   if(!Array.isArray(st.metrics)){st.metrics=[{key:'due',label:'Patterns due for review',value:due,goal:0,unit:'patterns',date:today},
     {key:'mistakes-open',label:'Open mistakes',value:open,goal:0,unit:'patterns',date:today},
     {key:'read-today',label:'ECGs read today',value:readToday,unit:'ECGs',date:today}];

@@ -9519,7 +9519,7 @@ document.addEventListener('click',e=>{try{const b=e.target.closest&&e.target.clo
   requestAnimationFrame(()=>grab(0));}catch(err){}},true);
 
 /* ---- weekly review ---- */
-function cuWeekData(t0,t1){const L=(mxS().log||[]).filter(e=>e[0]>=t0&&e[0]<t1&&e[1]&&PAT[e[1]]);
+function cuWeekData(t0,t1){const L=(mxS().log||[]).filter(e=>e[0]>=t0&&e[0]<t1&&e[1]&&PAT[e[1]]&&e[5]!=='n');
   const n=L.length,c=L.filter(e=>e[2]).length,days=new Set(L.map(e=>new Date(e[0]).toDateString())).size;
   const mod={};L.forEach(e=>{const m=PAT[e[1]].mod;const o=mod[m]||(mod[m]={n:0,c:0});o.n++;if(e[2])o.c++;});
   const src={};L.forEach(e=>{src[e[5]]=(src[e[5]]||0)+1;});
@@ -12535,7 +12535,7 @@ try{const qs=$('qScope');if(qs)qs.addEventListener('click',e=>{if(e.target.close
 /* ---- rendering ---- */
 function d3_uiMin(){try{const L=window.CITRUSPLAN&&CITRUSPLAN.today();if(L&&L.light&&d3_N[L.min])return L.min;}catch(e){}const u=uiS();const m=+u.mixMin;return d3_N[m]?m:10;}
 function d3_greet(){const h=new Date().getHours();return h<5?'Good evening':h<12?'Good morning':h<18?'Good afternoon':'Good evening';}
-function d3_readToday(){const t0=d3_t0();let n=0;try{const L=mxS().log;if(Array.isArray(L))n=L.filter(r=>Array.isArray(r)&&r[0]>=t0).length;}catch(e){}
+function d3_readToday(){const t0=d3_t0();let n=0;try{const L=mxS().log;if(Array.isArray(L))n=L.filter(r=>Array.isArray(r)&&r[0]>=t0&&r[5]!=='n').length;}catch(e){}
   const c=Array.isArray(S.conf)?S.conf.filter(r=>Array.isArray(r)&&r[0]>=t0).length:0;return Math.max(n,c);}
 function d3_band(s){return s==null?'h0':s<50?'h1':s<75?'h2':'h3';}
 function d3_empty(title,msg){return '<div class="d3-emp"><p>'+esc(msg)+'</p><button class="btn" data-d3base>Take a 10-ECG baseline to light this up</button></div>';}
@@ -14296,13 +14296,13 @@ function mkPct(L){const ok=L.filter(x=>x.score!=null);const frac=ok.length&&ok.e
 function mkAreas(){try{if(typeof READY!=='undefined'&&READY&&typeof READY.areas==='function'){const a=READY.areas();const L=(Array.isArray(a)?a:a&&typeof a==='object'?Object.keys(a).map(k=>Object.assign({id:k},typeof a[k]==='object'?a[k]:{score:a[k]})):[])
       .map(x=>({name:String(x.name||x.label||x.t||x.title||x.id||''),score:mkNum(x.score!=null?x.score:x.pct!=null?x.pct:x.v!=null?x.v:x.value),n:+(x.n||x.count||x.reads||0)||0})).filter(x=>x.name);
     if(L.length)return {src:'READY',L:mkPct(L)};}}catch(e){}
-  const log=(mxS().log||[]).slice(-1500);const by={};MODS.forEach(m=>by[m.id]={w:0,c:0,n:0,ids:new Set()});
+  const log=(mxS().log||[]).filter(r=>r[5]!=='n').slice(-1500);const by={};MODS.forEach(m=>by[m.id]={w:0,c:0,n:0,ids:new Set()});
   for(let i=log.length-1,k=0;i>=0;i--,k++){const r=log[i];const p=PAT[r[1]];if(!p||!by[p.mod])continue;const x=by[p.mod];const w=Math.pow(.985,x.n);x.w+=w;x.c+=w*(r[2]?1:0);x.n++;x.ids.add(p.id);}
   return {src:'log',L:MODS.map(m=>{const x=by[m.id];const tot=allIds().filter(id=>PAT[id].mod===m.id).length||1;const cov=Math.min(1,x.ids.size/tot);
     return {name:m.name,n:x.n,score:x.n>=5?Math.round(x.c/x.w*(.6+.4*cov)*100):null};})};}
 function mkSafety(){try{if(typeof READY!=='undefined'&&READY&&typeof READY.safety==='function'){const s=READY.safety();if(s!=null){if(typeof s==='number')return {score:Math.round(s<=1?s*100:s)};
       const sc=mkNum(s.score!=null?s.score:s.pct!=null?s.pct:s.v);const c=+(s.caught!=null?s.caught:s.c),n=+(s.seen!=null?s.seen:s.n);return {score:sc==null?null:Math.round(sc<=1?sc*100:sc),c:isFinite(c)?c:null,n:isFinite(n)?n:null};}}}catch(e){}
-  const L=(mxS().log||[]).filter(r=>mkRed(r[1])).slice(-300);if(!L.length)return {score:null,c:0,n:0};const c=L.filter(r=>r[2]).length;return {score:Math.round(c/L.length*100),c,n:L.length};}
+  const L=(mxS().log||[]).filter(r=>mkRed(r[1])&&r[5]!=='n').slice(-300);if(!L.length)return {score:null,c:0,n:0};const c=L.filter(r=>r[2]).length;return {score:Math.round(c/L.length*100),c,n:L.length};}
 function mkBar(lab,v,sub){return '<div class="d17-ab"><span class="d17-al">'+esc(lab)+'</span><span class="d17-at"><i style="width:'+(v==null?0:Math.max(2,v))+'%"></i></span><b class="mono">'+(v==null?'–':v+'%')+'</b>'+(sub?'<small class="muted">'+esc(sub)+'</small>':'')+'</div>';}
 /* ---- intro, result and history ---- */
 function mkHistHtml(lim){const H=mkS().hist.slice(-lim).reverse();if(!H.length)return '';
@@ -14347,7 +14347,7 @@ document.addEventListener('keydown',e=>{if(!MK.run||!MK.host||!MK.host.isConnect
   MODES.push(t);CON[t.id]=t;}
 
 /* ---------------- PORTFOLIO: one printable A4 page ---------------- */
-function pfHtml(){const nm=profName()||'Sinus user';const log=mxS().log||[];const now=Date.now();
+function pfHtml(){const nm=profName()||'Sinus user';const log=(mxS().log||[]).filter(r=>r[5]!=='n');const now=Date.now();
   const A=mkAreas();const sf=mkSafety();const H=mkS().hist.slice(-6).reverse();
   const met=new Set(Object.keys(S.stats||{}).filter(id=>S.stats[id]&&S.stats[id].n>0&&PAT[id]));log.forEach(r=>{if(PAT[r[1]])met.add(r[1]);});
   const all=allIds();const cov=Math.round(all.filter(id=>met.has(id)).length/(all.length||1)*100);
@@ -14878,7 +14878,7 @@ function mistakeAdd(id,o){try{if(!id||!PAT[id])return;o=o||{};const m=mbS();m.ex
 const MB_SRC={q:'quiz',r:'reading room',s:'serial ECGs',p:'my ECG photos',m:'mock exam',g:'super glue',b:'benchmark / boss fight',f:'games',d:'ECG of the day',l:'differentials',x:'daily session',e:'tier exam'};
 function mbDmy(t){const d=new Date(t);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();}
 /* group misses of the last 90 days; a pattern leaves the "open" list after 3 right answers in a row since its last miss */
-function mbGroups(){const m=mbS();const since=Date.now()-90*864e5;const g={};let L=[];try{L=(mxS().log||[]).filter(x=>Array.isArray(x)&&x[0]>=since);}catch(e){}
+function mbGroups(){const m=mbS();const since=Date.now()-90*864e5;const g={};let L=[];try{L=(mxS().log||[]).filter(x=>Array.isArray(x)&&x[0]>=since&&x[5]!=='n');}catch(e){}
   L.forEach(x=>{const id=x[1];if(!PAT[id])return;const r=g[id]||(g[id]={id,miss:0,last:0,src:{},after:0});if(!x[2]){r.miss++;r.last=Math.max(r.last,x[0]);r.src[x[5]||'']=1;r.after=0;}else if(r.miss)r.after++;});
   m.extra.forEach(x=>{if(x[0]<since||!PAT[x[1]])return;const r=g[x[1]]||(g[x[1]]={id:x[1],miss:0,last:0,src:{},after:0});r.miss++;if(x[0]>r.last){r.last=x[0];r.after=0;}r.src[x[2]||'']=1;});
   return Object.values(g).filter(r=>r.miss).map(r=>Object.assign(r,{open:r.after<3&&!m.done[r.id+'@'+r.last]})).sort((a,b)=>(b.open-a.open)||(b.last-a.last));}
@@ -15369,7 +15369,7 @@ const HUB={root:'My Apps',file:'status.json',url:'https://sinus-ekg.github.io/Si
 const hubGet=()=>{const h=syGet('sinus_hub')||{};if(h.layout!==2){sySet('sinus_hub',{layout:2});try{const b=syGet('sinus_bk')||{};if(b.dir){delete b.dir;sySet('sinus_bk',b);}}catch(e){}return {layout:2};}return h;};const hubSet=p=>sySet('sinus_hub',Object.assign(hubGet(),p));
 function hubStatus(){const today=dkey();const mx=S.mx&&S.mx.start?S.mx:null;const sessDone=!!(mx&&mx.done&&mx.done[today]);
   const due=dueIds().length;const rm=S.rm||{};const misses=Object.values(rm.seen||{}).filter(s=>s.m>0).length;
-  const todayReal=(rm.days&&rm.days[today])||0;const log=(mxS().log||[]);const t0=new Date(today+'T00:00:00').getTime();const todayAns=Math.max(log.filter(r=>r[0]>=t0).length,(S.conf||[]).filter(r=>r[0]>=t0).length);
+  const todayReal=(rm.days&&rm.days[today])||0;const log=(mxS().log||[]).filter(r=>r[5]!=='n');const t0=new Date(today+'T00:00:00').getTime();const todayAns=Math.max(log.filter(r=>r[0]>=t0).length,(S.conf||[]).filter(r=>r[0]>=t0).length);
   const streak=null;/* no streaks (13/11/2026): the field stays for the hub contract, always null */const week=mx?mxWeek():0;const night=frz().nights.includes(today);
   let est=sessDone?0:(mx?15:12);est+=Math.min(20,Math.round(due*1.2))+Math.min(10,misses);if(night)est=Math.min(est,8);est=Math.max(0,Math.round(est/5)*5);
   const parts=[];if(mx)parts.push('Week '+week+' of 12'+(sessDone?': today’s session done':': daily session pending (~15 min)'));else parts.push('12-week plan not started');
@@ -15484,7 +15484,7 @@ async function bkCasebookDown(){if(!gTok())return null;let b;let f;
     if(f){if(st)st.textContent='Found your casebook in Drive: opening…';await cbOpen(f,true);}else if(st&&/Drive/.test(st.textContent))st.textContent='';}catch(e){}},1200);};}
 /* --- monthly answers CSV + recap image: written at most once a day, when the month's log changed --- */
 const bkMonth=t=>dkey(t==null?new Date():new Date(t)).slice(0,7);   /* local yyyy-mm (dkey), not UTC */
-function bkCsv(month){const rows=(mxS().log||[]).filter(r=>bkMonth(r[0])===month);const src={s:'daily session',r:'reading room',x:'structured read',e:'tier exam'};
+function bkCsv(month){const rows=(mxS().log||[]).filter(r=>bkMonth(r[0])===month&&r[5]!=='n');const src={s:'daily session',r:'reading room',x:'structured read',e:'tier exam'};
   const esc=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';const p=n=>String(n).padStart(2,'0');
   const lines=['date,time,pattern,name,correct,seconds,real,source,confidence,danger'];
   rows.forEach(r=>{const d=new Date(r[0]);const id=r[1]||'';lines.push([p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear(),p(d.getHours())+':'+p(d.getMinutes()),id,esc(PAT[id]?PAT[id].name:''),r[2]?1:0,Math.round((r[3]||0)/1000),r[4]?1:0,src[r[5]]||r[5]||'',r[6]||'',id&&PAT[id]?dangerOf(id):''].join(','));});

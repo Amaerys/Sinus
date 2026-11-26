@@ -1,4 +1,4 @@
-"""Lane 6 data checks: every pattern has a family from the 8 allowed (the module default or the written exception table,
+"""Lane 6 data checks: every pattern has a family from the 9 allowed (the module default or the written exception table,
 checked against all patterns), every typed-answer synonym and every pattern name resolves to its own pattern, and a set
 of forgiving matches behaves. Usage: python3 tests/suite-learning-data.py <port>"""
 import sys
@@ -9,7 +9,7 @@ def check(c,m):
     global ok
     if c:ok+=1
     else:fails.append(m);print('FAIL',m)
-FAMS={'narrow-regular','narrow-irregular','wide-complex','block-pause','ischaemia-infarction','electrolytes-drugs','paced','normal-variant'}
+FAMS={'narrow-regular','narrow-irregular','wide-complex','block-pause','ischaemia-infarction','electrolytes-drugs','paced','normal-variant','hypertrophy-axis'}
 with sync_playwright() as p:
     b=p.chromium.launch();pg=b.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto(U);pg.wait_for_timeout(1200);E=pg.evaluate
@@ -18,14 +18,15 @@ with sync_playwright() as p:
     fc=E("SINUS_LEARN.famCheck()")
     check(fc['total']==len(pats),'family table checked against every pattern')
     check(not fc['missing'],'every pattern has a family (missing: %s)'%fc['missing'])
-    check(not fc['bad'],'every family is one of the 8 (bad: %s)'%fc['bad'])
+    check(not fc['bad'],'every family is one of the 9 (bad: %s)'%fc['bad'])
     check(not fc['unknown'],'the exception table names only real patterns and modules (%s)'%fc['unknown'])
     check(not fc['modsWithoutDefault'],'every module has a default family (%s)'%fc['modsWithoutDefault'])
     fam={i:E("id=>SINUS_LEARN.family(id)",i) for i in pats}
     check(all(fam[i] in FAMS for i in pats),'family() returns an allowed family for each pattern, read one by one')
-    check(set(fam.values())==FAMS,'all 8 families are used')
+    check(set(fam.values())==FAMS,'all 9 families are used')
+    check(fc.get('rhythmLeak')==[],'hypertrophy, axis and structural patterns stay out of the rhythm families (%s)'%fc.get('rhythmLeak'))
     # spot checks that the table means what it says
-    for i,f in {'af':'narrow-irregular','vt':'wide-complex','chb':'block-pause','inf':'ischaemia-infarction','hyperk':'electrolytes-drugs','paced':'paced','athlete':'normal-variant','svt':'narrow-regular','lbbb':'wide-complex','digoxin':'electrolytes-drugs'}.items():
+    for i,f in {'af':'narrow-irregular','vt':'wide-complex','chb':'block-pause','inf':'ischaemia-infarction','hyperk':'electrolytes-drugs','paced':'paced','athlete':'normal-variant','svt':'narrow-regular','lbbb':'wide-complex','digoxin':'electrolytes-drugs','lvh':'hypertrophy-axis','rad':'hypertrophy-axis','dextro':'hypertrophy-axis','lowvolt':'hypertrophy-axis','lae':'hypertrophy-axis'}.items():
         check(fam.get(i)==f,'family of %s is %s (got %s)'%(i,f,fam.get(i)))
     sc=E("SINUS_LEARN.synCheck()")
     check(sc['withSyn']==len(pats),'every pattern has a synonym list (%d of %d)'%(sc['withSyn'],len(pats)))

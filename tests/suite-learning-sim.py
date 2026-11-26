@@ -84,8 +84,12 @@ with sync_playwright() as p:
             for i in range(5):answer(True);nxt()
         check(not E("SINUS_LEARN.info('af').state=='mastered'"),'mastery: not mastered after one day of practice')
         hash('#learn',700)
-        ra=pg.locator('.d3-ra[data-d3area="rhythm"]')
-        check(ra.count()==1 and ra.get_attribute('data-ln-band')=='low' and 'Not enough evidence yet' in ra.inner_text(),'bands: rhythm area shows "not enough evidence yet" on day 0')
+        ring=pg.locator('.h2-ring[data-ln-band]').filter(has_text='Readiness')
+        check(ring.count()>=1 and ring.first.get_attribute('data-ln-band')=='low' and 'not enough evidence yet' in ring.first.inner_text().lower(),'bands: the Readiness ring on Home says not enough evidence yet on day 0')
+        pg.locator('.h2-ring').filter(has_text='Readiness').first.click();pg.wait_for_timeout(400)
+        ra=pg.locator('#sheetBody .d3-ra[data-d3area="rhythm"]')
+        check(ra.count()==1 and ra.get_attribute('data-ln-band')=='low' and 'Not enough evidence yet' in ra.inner_text(),'bands: the readiness sheet shows not enough evidence yet for rhythm')
+        pg.keyboard.press("Escape");pg.wait_for_timeout(200)
         rd=E("SINUS_LEARN.ready()");check(rd['areas'][0]['band']=='low' and rd['areas'][0]['score'] is not None,'bands: READY.areas() carries band low with a score')
 
         # ---------- days 1–2: earn mastery for af, lbbb, vt ----------
@@ -109,7 +113,7 @@ with sync_playwright() as p:
         at(9);hash('#learn',700)
         due=E("SINUS_LEARN.due()")
         check(sorted(due)==['af','lbbb','vt'],'re-check: af, lbbb and vt due on day 9 (got %s)'%due)
-        check(pg.locator('#lnHomeNeed').count()==1 and 're-check' in pg.inner_text('#lnHomeNeed'),'Home: due re-checks appear on Home')
+        check('re-check' in pg.inner_text('.h2-needs'),'Home: due re-checks appear in Needs you')
         hash('#concept-round',600)
         di=E("SINUS_LEARN.test.dueIds()")
         check(all(x in di for x in due),'Round: due re-checks join the due-reviews list on the Round page')
@@ -148,7 +152,8 @@ with sync_playwright() as p:
         check(E("SINUS_LEARN.info('vt').state")=='solid' and E("SINUS_LEARN.mast().vt.why")=='missed','re-check: vt drops to solid when the day-7 re-check is missed (over 7 days late)')
         rd=E("SINUS_LEARN.ready()")
         check(rd['areas'][0]['band']=='high','bands: rhythm area evidence is high by day 17 (got %s)'%rd['areas'][0])
-        ra=pg.locator('.d3-ra[data-d3area="rhythm"]');check(ra.get_attribute('data-ln-band')=='high' and 'Not enough evidence' not in ra.inner_text(),'bands: Home shows the rhythm score once evidence is high')
+        rb=E("(()=>{const A=SINUS_LEARN.ready().areas.filter(a=>a.score!=null);const o={low:0,medium:1,high:2};return ['low','medium','high'][Math.min(...A.map(a=>o[a.band]))]})()")
+        ring=pg.locator('.h2-ring').filter(has_text='Readiness').first;check(ring.get_attribute('data-ln-band')==rb and rb!='low' and ('not enough evidence' in ring.inner_text().lower())==(rb=='low'),'bands: the Readiness ring follows the weakest scored area once evidence grows (%s)'%rb)
         for d,step in ((32,3),(62,4),(122,4)):
             at(d-1);check('af' not in E("SINUS_LEARN.due()"),'re-check: af not due the day before day %d'%d)
             at(d);hash('#learn',400);recheck('af')
@@ -172,7 +177,7 @@ with sync_playwright() as p:
         for i in range(3):
             r=E("SINUS_LEARN.rep()");pg.click('[data-ln-da="%s"]'%r['items'][r['i']]);pg.wait_for_timeout(120);pg.click('[data-ln-dnext]');pg.wait_for_timeout(200)
         check('3 of 3 right' in pg.inner_text('#cBody'),'repair: three drill items, then a result')
-        check(E("SINUS_LEARN.test.log(1)[0][5]")=='d','repair: drill answers are logged as source d')
+        check(E("SINUS_LEARN.test.log(1)[0][5]")=='h','repair: drill answers are logged as source h')
 
         # ---------- fading hints: Measure ----------
         hash('#measure',600);pg.click('#mScope [data-ms="rate"]');pg.wait_for_timeout(300)

@@ -51,7 +51,7 @@ function ln_fmtTyped(p){const o=$('qOpts');
 /* ---- "Which family?" ---- */
 function ln_famAsk(p){const fam=ln_family(p.id);LN_Q.fam={pending:true,id:p.id,fam,t0:Date.now()};
   const box=document.createElement('div');box.id='lnFam';box.className='ln-fam';box.setAttribute('role','group');box.setAttribute('aria-label','Which family?');
-  box.innerHTML='<p class="ln-fq"><b>First: which family?</b> <span class="muted">Name the family, then the diagnosis. Keys 1–8.</span></p><div class="ln-fopts">'+
+  box.innerHTML='<p class="ln-fq"><b>First: which family?</b> <span class="muted">Name the family, then the diagnosis. Keys 1–9.</span></p><div class="ln-fopts">'+
     LN_FAMS.map((f,i)=>'<button type="button" class="tool ln-fb" data-ln-fam="'+f[0]+'"><kbd>'+(i+1)+'</kbd><span>'+esc(f[1])+'</span></button>').join('')+'</div>';
   const tag=$('lnFmt');(tag||$('qOpts')).before(box);$('qOpts').hidden=true;if(tag)tag.hidden=true;
   setTimeout(()=>{try{const b=box.querySelector('.ln-fb');if(b)b.focus({preventScroll:true});}catch(e){}},30);}
@@ -65,8 +65,7 @@ function ln_famPick(f){const F=LN_Q.fam;if(!F||!F.pending)return;F.pending=false
   setTimeout(()=>{try{const t=$('lnType');if(t)t.focus({preventScroll:true});else{const b=$('qOpts').querySelector('button');if(b)b.focus({preventScroll:true});}}catch(e){}},30);}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ln-fam]');if(b&&!b.disabled)ln_famPick(b.dataset.lnFam);});
 window.addEventListener('keydown',e=>{if(!LN_Q.fam||!LN_Q.fam.pending||!ln_vis('v-quiz')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.target&&e.target.matches&&e.target.matches('input,select,textarea'))return;
-  if(/^[1-8]$/.test(e.key)){const f=LN_FAMS[+e.key-1];e.preventDefault();e.stopImmediatePropagation();ln_famPick(f[0]);}
-  else if(/^[9]$/.test(e.key)){e.preventDefault();e.stopImmediatePropagation();}},true);
+  if(/^[1-9]$/.test(e.key)&&LN_FAMS[+e.key-1]){const f=LN_FAMS[+e.key-1];e.preventDefault();e.stopImmediatePropagation();ln_famPick(f[0]);}},true);
 
 /* ---- wrap the quiz: setup after nextQ, ladder and notes after answer ---- */
 {const _nq=nextQ;nextQ=function(){ln_qClear();const n0=Q.num;const r=_nq.apply(this,arguments);
@@ -165,7 +164,7 @@ function ln_repItem(box){const R=LN_REP.run;if(!R)return;if(R.i>=R.items.length)
   const it=R.items[R.i];const D=synth(makeParams(PAT[it.id],it.s));const opts=ln_rcOpts(it,LN_REP.id,D);
   box.innerHTML='<p class="mono muted">Item '+(R.i+1)+' of '+R.items.length+'</p><div class="ln-dv"></div><div class="opts">'+opts.map((x,i)=>'<button class="opt" data-ln-da="'+x+'"><kbd>'+(i+1)+'</kbd><span>'+esc(qname(x))+'</span></button>').join('')+'</div><div class="ln-dfb"></div>';
   const v=Viewer(box.querySelector('.ln-dv'),{noNew:true});v.set(D,PAT[it.id].focus,'Drill ECG');const t0=Date.now();
-  box.querySelectorAll('[data-ln-da]').forEach(b=>b.onclick=()=>{if(it.done)return;it.done=1;const ok=b.dataset.lnDa===it.id;R.res.push(ok);try{record(PAT[it.id],ok,'d',Date.now()-t0);if(!ok){S.conf=Array.isArray(S.conf)?S.conf:[];S.conf.push([Date.now(),it.id,b.dataset.lnDa]);}save();}catch(e){}
+  box.querySelectorAll('[data-ln-da]').forEach(b=>b.onclick=()=>{if(it.done)return;it.done=1;const ok=b.dataset.lnDa===it.id;R.res.push(ok);try{record(PAT[it.id],ok,'h',Date.now()-t0);if(!ok){S.conf=Array.isArray(S.conf)?S.conf:[];S.conf.push([Date.now(),it.id,b.dataset.lnDa]);}save();}catch(e){}
     box.querySelectorAll('[data-ln-da]').forEach(x=>{x.disabled=true;if(x.dataset.lnDa===it.id)x.classList.add('right');else if(x===b)x.classList.add('wrong');});
     box.querySelector('.ln-dfb').innerHTML='<div class="fb '+(ok?'ok':'no')+'"><div class="verdict"><i>'+(ok?'✓':'✕')+'</i>'+(ok?'Correct: ':'This is ')+esc(PAT[it.id].name)+'</div><p>'+esc(PAT[it.id].look[0])+'</p><div class="btnrow"><button class="btn" data-ln-dnext>'+(R.i+1<R.items.length?'Next item →':'See the result')+'</button></div></div>';
     box.querySelector('[data-ln-dnext]').onclick=()=>{R.i++;ln_repItem(box);};});}

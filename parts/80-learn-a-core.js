@@ -6,7 +6,7 @@
    State:   S.mast = {id:{st:'m'|'s', at, base, step:0..4, drop, why:'failed'|'missed', h:[[t,pass,why]]}}  (keyed by pattern id)
             S.fmt  = {id:{f:0|1|2, run}}   (format ladder, see 80-learn-b-quiz.js)
             S.fade = {key:{lv:0|1|2, run}} (fading hints, see 80-learn-d-fade.js)
-   Log:     family answers go to mxS().log with source 'n'; mastery re-checks 'k'; repair drills 'd'. Prefix ln_ / LN_. */
+   Log:     family answers go to mxS().log with source 'n'; mastery re-checks 'k'; repair drills 'h'. Prefix ln_ / LN_. */
 var LEARN;
 const LN_OFF=[7,14,30,60,120];          /* re-checks fall due this many days after the mastery date (after 120: every 120 days) */
 const LN_GRACE=7;                        /* a due re-check can wait this many days; after that it counts as missed */
@@ -98,21 +98,31 @@ if(typeof READY!=='undefined'&&READY){
   READY.band=(n,days)=>ln_band(n,days);
 }
 /* Home dashboard (part-d03): low evidence shows "not enough evidence yet", medium marks the number as approximate */
-function ln_homeBands(){const v=$('d3Home');if(!v||v.hidden||typeof READY==='undefined')return;
+function ln_homeBands(){try{ln_ringBands();}catch(e){}const v=$('d3Home');if(!v||v.hidden||typeof READY==='undefined')return;ln_bandsIn(v);ln_homeNeed(v);}
+/* the calm Home's rings (lane 2): low evidence shows a dash and "not enough evidence yet"; medium marks the number approximate */
+function ln_readyBand(A){const lit=(A||READY.areas()).filter(a=>a.score!=null);if(!lit.length)return null;const o={low:0,medium:1,high:2};return ['low','medium','high'][Math.min(...lit.map(a=>o[a.band]))];}
+function ln_ringBands(){if(typeof READY==='undefined')return;let sb=null,rb=null;
+  document.querySelectorAll('.h2-ring').forEach(el=>{if(el.dataset.lnBand)return;const l=(el.querySelector('.h2-rl')||{}).textContent||'';let band=null,ev=null;
+    if(/^Can.t-miss$/.test(l)){if(!sb){const s=READY.safety();sb=s.score!=null?{band:s.band,ev:s.evidence}:{band:'none'};}band=sb.band;ev=sb.ev;}
+    else if(l==='Readiness'){if(!rb){const A=READY.areas();rb={band:ln_readyBand(A)||'none'};}band=rb.band;}
+    else return;el.dataset.lnBand=band;const b=el.querySelector('.h2-rsvg b'),sub=el.querySelector('.h2-rs');
+    if(band==='low'){if(b)b.textContent='–';if(sub)sub.textContent='not enough evidence yet';else el.insertAdjacentHTML('beforeend','<span class="h2-rs">not enough evidence yet</span>');const fg=el.querySelector('circle.fg');if(fg)fg.classList.add('none');}
+    else if(band==='medium'&&b&&!/^≈/.test(b.textContent))b.textContent='≈'+b.textContent;});}
+function ln_bandsIn(v){
   try{const A=READY.areas();A.forEach(a=>{const b=v.querySelector('.d3-ra[data-d3area="'+a.id+'"]');if(!b||a.score==null)return;const num=b.querySelector('b.mono');
     if(a.band==='low'){const bar=b.querySelector('.d3-rb');if(bar)bar.outerHTML='<span class="d3-rq ln-noev">Not enough evidence yet</span>';if(num)num.textContent='·';b.dataset.lnBand='low';const sm=b.querySelector('small');if(sm)sm.textContent+=' · '+ln_needTxt(a.evidence);}
     else if(a.band==='medium'){if(num&&!/^≈/.test(num.textContent))num.textContent='≈'+num.textContent;b.dataset.lnBand='medium';b.title='Medium evidence: '+a.evidence.n+' answers on '+ln_days(a.evidence.days)+'. '+ln_needTxt(a.evidence)+'.';}
     else b.dataset.lnBand='high';});}catch(e){}
-  try{const s=READY.safety();const big=v.querySelector('.d3-safe .d3-big');if(big&&s.score!=null){
+  try{const s=READY.safety();const big=v.querySelector('.d3-safe .d3-big')||(v.id==='sheetBody'&&v.querySelector('.d3-big'));if(big&&s.score!=null){
     if(s.band==='low'){big.innerHTML='<b class="ln-noev">Not enough evidence yet</b>';big.dataset.lnBand='low';const n=big.nextElementSibling;if(n&&n.classList.contains('note'))n.textContent='Read '+ln_needTxt(s.evidence).replace(' to firm it up','')+' of act-now ECGs for a score · '+s.patterns+' of '+s.total+' patterns seen';}
     else if(s.band==='medium'){const b=big.querySelector('b.mono');if(b&&!/^≈/.test(b.textContent))b.insertAdjacentText('afterbegin','≈');big.dataset.lnBand='medium';}
-    else big.dataset.lnBand='high';}}catch(e){}
-  ln_homeNeed(v);}
+    else big.dataset.lnBand='high';}}catch(e){}}
 function ln_homeNeed(v){const due=ln_dueChecks();let el=$('lnHomeNeed');
   if(!due.length){if(el)el.remove();return;}
   const mix=v.querySelector('.d3-mix');if(!mix)return;if(!el){el=document.createElement('div');el.id='lnHomeNeed';el.className='ln-hneed';mix.appendChild(el);}
   el.innerHTML='<p class="note"><b>'+due.length+' mastery re-check'+(due.length===1?'':'s')+' due:</b> '+due.slice(0,3).map(id=>esc(PAT[id].name)).join(', ')+(due.length>3?' and '+(due.length-3)+' more':'')+'.</p><button class="btn ghost" data-ln-go="recheck">Re-check now</button>';}
-try{let ln_moq=0;const vl=$('v-learn');if(vl)new MutationObserver(()=>{if(ln_moq)return;ln_moq=1;requestAnimationFrame(()=>{ln_moq=0;try{const h=$('d3Home');if(h&&!h.hidden&&!h.querySelector('[data-ln-band]'))ln_homeBands();else if(h&&!h.hidden&&ln_dueChecks().length&&!$('lnHomeNeed'))ln_homeNeed(h);}catch(e){}});}).observe(vl,{childList:true,subtree:true});}catch(e){}
+try{let ln_moq=0;const vl=$('v-learn');if(vl)new MutationObserver(()=>{if(ln_moq)return;ln_moq=1;requestAnimationFrame(()=>{ln_moq=0;try{ln_ringBands();const h=$('d3Home');if(h&&!h.hidden&&!h.querySelector('[data-ln-band]'))ln_homeBands();else if(h&&!h.hidden&&ln_dueChecks().length&&!$('lnHomeNeed'))ln_homeNeed(h);}catch(e){}});}).observe(vl,{childList:true,subtree:true});}catch(e){}
+try{const sbd=$('sheetBody');if(sbd)new MutationObserver(()=>{try{if(sbd.querySelector('.d3-ra:not([data-ln-band]),.d3-big:not([data-ln-band])'))ln_bandsIn(sbd);}catch(e){}}).observe(sbd,{childList:true});}catch(e){}
 {const _rl=renderLearn;renderLearn=function(){const r=_rl.apply(this,arguments);try{ln_evalAll();ln_homeBands();ln_needs();}catch(e){}return r;};}
 
 /* ---- the mock exam gives a tier only with high evidence ---- */
@@ -126,31 +136,35 @@ function ln_mockMark(last){const host=MK.host;if(!host||!host.isConnected)return
 {const _ma=mkAreas;mkAreas=function(){const r=_ma.apply(this,arguments);try{if(r&&r.src==='READY'){const A=READY.areas();r.L.forEach(x=>{const a=A.find(y=>y.name===x.name);if(a&&a.band==='low'){x.score=null;x.name=x.name+' · not enough evidence yet';}});}}catch(e){}return r;};}
 {const _ms=mkSafety;mkSafety=function(){const r=_ms.apply(this,arguments);try{const s=READY.safety();if(s&&s.band==='low'&&r)r.score=null;}catch(e){}return r;};}
 
-/* ---- families (Kumquat "name the method"): rhythm family first, unless the cause is one of the four cause families ---- */
+/* ---- families (Kumquat "name the method"): rhythm families hold rhythms only; every other pattern goes to its cause or chamber family ---- */
 const LN_FAMS=[
  ['narrow-regular','Narrow regular','QRS under 120 ms and evenly spaced R waves. The answer is in the P waves, the rate and the shape of the complexes: axis, voltage, ST and T.'],
  ['narrow-irregular','Narrow irregular','QRS under 120 ms but the R–R intervals vary. Ask whether there are P waves and whether they all look the same.'],
  ['wide-complex','Wide complex','QRS 120 ms or more (three small squares). Look at V1 and V6 for the shape: bundle branch block, pre-excitation or a ventricular origin.'],
  ['block-pause','Block or pause','P waves that fail to conduct, a long or changing PR, a fascicular block that swings the axis, or gaps with no QRS at all. March out the P waves.'],
- ['ischaemia-infarction','Ischaemia or infarction','The story is in the ST segments, T waves and Q waves of one territory, with reciprocal change. Its ST-segment mimics are taught alongside.'],
- ['electrolytes-drugs','Electrolytes or drugs','Diffuse change rather than one territory: T and U waves, QT, PR or QRS width. Think potassium, calcium, digoxin and sodium-channel or AV-nodal blocking drugs.'],
+ ['ischaemia-infarction','Ischaemia or infarction','The story is in the ST segments, T waves and Q waves of one territory, with reciprocal change. Its ST- and T-wave mimics (pericarditis, Brugada, cerebral T waves) are taught alongside.'],
+ ['electrolytes-drugs','Electrolytes or drugs','Diffuse change rather than one territory: T and U waves, QT, PR or QRS width. Think potassium, calcium, digoxin, sodium-channel or AV-nodal blocking drugs, and cold.'],
+ ['hypertrophy-axis','Hypertrophy, axis and chamber','Not a rhythm problem: the shape of the QRS and P waves tells you about the chambers. Look at voltage, the axis in I and aVF, P-wave size and width, and lead placement.'],
  ['paced','Paced','Sharp pacing spikes before the P waves or the QRS complexes. Check capture and sensing.'],
  ['normal-variant','Normal or a normal variant','Nothing here needs treatment on its own. Match it to the person: age, build, pregnancy, training.']];
 const LN_FAM_SRC='QRS width cut-off of 120 ms: AHA/ACCF/HRS recommendations for the standardisation and interpretation of the ECG, part III (Surawicz et al., Circulation 2009).';
-const LN_FAM_MOD={basics:'narrow-regular',axis:'block-pause',atrial:'narrow-regular',blocks:'block-pause',vent:'wide-complex',isch:'ischaemia-infarction',
+const LN_FAM_MOD={basics:'narrow-regular',axis:'hypertrophy-axis',atrial:'narrow-regular',blocks:'block-pause',vent:'wide-complex',isch:'ischaemia-infarction',
   meta:'electrolytes-drugs',mimic:'narrow-regular',pace:'paced',normal:'normal-variant'};
 /* exceptions to the module default, written and checked against all 135 patterns (tests/suite-learning-data.py) */
 const LN_FAM_ID={
  nsr:'normal-variant',sarr:'normal-variant',sapause:'block-pause',saexit:'block-pause',sss:'block-pause',wap:'narrow-irregular',pjc:'narrow-irregular',
- rad:'narrow-regular',
+ lpfb:'hypertrophy-axis',
  af:'narrow-irregular',afslow:'narrow-irregular',mat:'narrow-irregular',pac:'narrow-irregular',abig:'narrow-irregular',ashman:'narrow-irregular',
  afbbb:'wide-complex',preaf:'wide-complex',flut11:'wide-complex',atblock:'electrolytes-drugs',bpac:'block-pause',
  rbbb:'wide-complex',lbbb:'wide-complex',ivcd:'wide-complex',bifasc:'wide-complex',rbbblpfb:'wide-complex',trifasc:'wide-complex',ratebbb:'wide-complex',wpw:'wide-complex',
  lgl:'narrow-regular',bbtox:'electrolytes-drugs',ccbtox:'electrolytes-drugs',
  asys:'block-pause',pasys:'block-pause',pea:'narrow-regular',
- lvh:'narrow-regular',rvh:'narrow-regular',lae:'narrow-regular',rae:'narrow-regular',brugada:'narrow-regular',brugada2:'narrow-regular',arvc:'narrow-regular',
- pe:'narrow-regular',copd:'narrow-regular',cnst:'narrow-regular',alternans:'narrow-regular',lowvolt:'narrow-regular',hypothermia:'narrow-regular',
- ber:'normal-variant',hyperkstemi:'electrolytes-drugs',digoxin:'electrolytes-drugs',lvaneurysm:'ischaemia-infarction',prwp:'ischaemia-infarction'};
+ lvh:'hypertrophy-axis',rvh:'hypertrophy-axis',lae:'hypertrophy-axis',rae:'hypertrophy-axis',arvc:'hypertrophy-axis',pe:'hypertrophy-axis',copd:'hypertrophy-axis',
+ alternans:'hypertrophy-axis',lowvolt:'hypertrophy-axis',brugada:'ischaemia-infarction',brugada2:'ischaemia-infarction',cnst:'ischaemia-infarction',hypothermia:'electrolytes-drugs',
+ ber:'normal-variant',hyperkstemi:'electrolytes-drugs',digoxin:'electrolytes-drugs',lvaneurysm:'ischaemia-infarction',prwp:'ischaemia-infarction',
+ hcm:'hypertrophy-axis',lrev:'hypertrophy-axis',lalr:'hypertrophy-axis',dextro:'hypertrophy-axis',pseudovt:'normal-variant'};
+/* rhythm families are for rhythms only: these patterns must never land in one (checked by ln_famCheck) */
+const LN_NOT_RHYTHM=['lvh','rvh','lae','rae','lad','rad','lpfb','dextro','lowvolt','hcm','arvc','copd','pe','alternans','lrev','lalr','brugada','brugada2','cnst','prwp','hypothermia','pseudovt'];
 function ln_family(id){const p=PAT[id];if(!p)return null;return LN_FAM_ID[id]||LN_FAM_MOD[p.mod]||null;}
 function ln_famRow(f){return LN_FAMS.find(x=>x[0]===f)||null;}
 function ln_famCheck(){const ids=LN_FAMS.map(f=>f[0]);const missing=[],bad=[],unknown=[];
@@ -158,7 +172,8 @@ function ln_famCheck(){const ids=LN_FAMS.map(f=>f[0]);const missing=[],bad=[],un
   Object.keys(LN_FAM_ID).forEach(id=>{if(!PAT[id])unknown.push(id);});Object.keys(LN_FAM_MOD).forEach(m=>{if(!MODS.some(x=>x.id===m))unknown.push('mod:'+m);});
   const mods=MODS.filter(m=>!LN_FAM_MOD[m.id]).map(m=>m.id);
   const count={};PATS.forEach(p=>{const f=ln_family(p.id);count[f]=(count[f]||0)+1;});
-  return {total:PATS.length,missing,bad,unknown,modsWithoutDefault:mods,count};}
+  const RH=['narrow-regular','narrow-irregular','wide-complex','block-pause'];const rhythmLeak=LN_NOT_RHYTHM.filter(id=>PAT[id]&&RH.includes(ln_family(id)));
+  return {total:PATS.length,missing,bad,unknown,modsWithoutDefault:mods,count,rhythmLeak};}
 
 /* ---- typed answers: names, look-up names and synonyms, matched with forgiveness ---- */
 const LN_SYN={
