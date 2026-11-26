@@ -12427,7 +12427,7 @@ function d3_answers(){
   let sig=log.length+':'+(log.length?log[log.length-1][0]:0);for(const k in st){const s=st[k];if(s)sig+=','+s.n;}
   if(d3_cache&&d3_cache.sig===sig)return d3_cache.a;
   const a=[],cnt={},ok={};
-  for(const r of log){if(!Array.isArray(r)||!PAT[r[1]])continue;const t=+r[0]||0;a.push({t,id:r[1],ok:r[2]?1:0,real:r[4]?1:0,src:r[5]||''});cnt[r[1]]=(cnt[r[1]]||0)+1;ok[r[1]]=(ok[r[1]]||0)+(r[2]?1:0);}
+  for(const r of log){if(!Array.isArray(r)||!PAT[r[1]]||r[5]==='n')continue;/* 'n' = family question (lane 6): not a read */const t=+r[0]||0;a.push({t,id:r[1],ok:r[2]?1:0,real:r[4]?1:0,src:r[5]||''});cnt[r[1]]=(cnt[r[1]]||0)+1;ok[r[1]]=(ok[r[1]]||0)+(r[2]?1:0);}
   const old=Date.now()-d3_OLD;
   for(const id in st){const s=st[id];if(!PAT[id]||!s)continue;const n=(+s.n||0)-(cnt[id]||0);if(n<=0)continue;let c=Math.max(0,Math.min(n,(+s.c||0)-(ok[id]||0)));
     for(let i=0;i<n;i++)a.push({t:old,id,ok:i<c?1:0,real:0,src:'stats'});}
