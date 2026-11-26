@@ -60,7 +60,10 @@ const SY_PARTS=(function(){
        not compare .at/.rank or union .done there); finals union; focus, off and notes newest. */
     cloop:R_('fields',{reviews:'map',note:'map',finals:'log'}),
     /* lane 6: S.mast={patternId:{…}}: per pattern, newest edit wins on a clash */
-    mast:R_('fields','map')};
+    mast:R_('fields','map'),
+    home2:R_('fields','core','lane 2: {flagSeen}'),
+    links:R_('fields',{yz:{sent:'map'}},'lane 5: {yz:{sent,last,auto,week},cp,ho}'),
+    dsTest:R_('newest','core','lane 3 test hook (only under navigator.webdriver)')};
   const shardOf=k=>MERGE_RULES[k]?MERGE_RULES[k].shard:'whole';
   const unregistered=s=>Object.keys(s||{}).filter(k=>!Object.prototype.hasOwnProperty.call(MERGE_RULES,k));
 
