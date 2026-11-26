@@ -42,7 +42,7 @@ function clCtx(week,final){const c=clS();let mist=[];try{mist=mbGroups();}catch(
   let plan={};try{const mx=S.mx&&S.mx.start?S.mx:null;plan={twelveWeekPlan:mx?{started:mx.start,week:mxWeek()}:null,dailySessionsThisWeek:mx&&mx.done?Object.keys(mx.done).filter(k=>k>=week.start&&k<=week.end).length:0,roundMinutes:(S.ui&&[10,25,40].includes(+S.ui.mixMin))?+S.ui.mixMin:25};}catch(e){}
   const prev=clReview(CL.addDays(week.start,-7));
   const fails=(clGet().fails||[]).filter(x=>x&&x.at&&x.at.slice(0,10)>=week.start);
-  return {version:APPVER,now:clNow(),week,final,log:mxS().log||[],conf:Array.isArray(S.conf)?S.conf:[],pat:clPat(),mast:S.mast||null,weak,
+  return {version:APPVER,now:clNow(),week,final,log:(mxS().log||[]).filter(r=>Array.isArray(r)&&r[5]!=='n'),conf:Array.isArray(S.conf)?S.conf:[],pat:clPat(),mast:S.mast||null,weak,
     rounds:(S.round&&S.round.hist)||[],mocks:(S.mock&&S.mock.hist)||[],tiers:(S.curr&&S.curr.hist)||[],mistakes:mist,plan,shifts:clShifts(week),
     errors:clErrLog().slice().reverse(),fails,ua:navigator.userAgent,note:c.note[week.start]||'',
     lastReview:prev?{week:prev.review.week.start,answers:prev.review.answers,done:prev.rec.done}:null};}
@@ -92,7 +92,7 @@ function clKeep(rv,meta){const c=clS();const old=c.reviews[rv.week.start];const 
 /* ---- when it runs ---- */
 let clBusy=false,clTimer=null;
 function clReady(){const c=DR().cfg()||{};return clOn()&&c.kind==='drive'&&!!c.client&&!!DR().token()&&navigator.onLine!==false;}
-function clHadWeek(week){const t0=CL.kms(week.start),t1=CL.kms(CL.addDays(week.end,1));return (mxS().log||[]).some(r=>Array.isArray(r)&&r[0]>=t0&&r[0]<t1);}
+function clHadWeek(week){const t0=CL.kms(week.start),t1=CL.kms(CL.addDays(week.end,1));return (mxS().log||[]).some(r=>Array.isArray(r)&&r[0]>=t0&&r[0]<t1&&r[5]!=='n');}
 /* reason: 'save' | 'sync' | 'now' (Send now: both halves, no waiting) */
 async function clTick(reason){if(clBusy||!clReady())return {skip:true};clBusy=true;const L=clGet();const now=clNow();const out={};
   try{const week=CL.loopWeek(dkey());const c=clS();

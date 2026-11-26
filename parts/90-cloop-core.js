@@ -43,8 +43,8 @@ const pid=v=>isStr(v)&&ID_RE.test(v)?v:null;
    conf:<a>:<b>:<week>       a = the right answer, b = what was chosen: 3+ times in 4 weeks, at least once this week
    note:<week>               the owner's own question */
 function questions(c){const out=[],w=c.week,t0=kms(w.start),t1=kms(addDays(w.end,1));const name=id=>(c.pat[id]&&c.pat[id].name)||id;
-  const byPat={};c.log.forEach(r=>{if(Array.isArray(r)&&r[0]<t1&&c.pat[r[1]])(byPat[r[1]]=byPat[r[1]]||[]).push(r);});
-  const touched=new Set(c.log.filter(r=>Array.isArray(r)&&r[0]>=t0&&r[0]<t1).map(r=>r[1]));
+  const byPat={};c.log.forEach(r=>{if(Array.isArray(r)&&r[0]<t1&&c.pat[r[1]]&&r[5]!=='n')(byPat[r[1]]=byPat[r[1]]||[]).push(r);});
+  const touched=new Set(c.log.filter(r=>Array.isArray(r)&&r[0]>=t0&&r[0]<t1&&r[5]!=='n').map(r=>r[1]));
   const confBy={};(c.conf||[]).forEach(r=>{if(!Array.isArray(r)||r[0]>=t1||r[0]<t1-28*864e5||!c.pat[r[1]]||!c.pat[r[2]]||r[1]===r[2])return;const k=r[1]+'|'+r[2];const e=confBy[k]||(confBy[k]={a:r[1],b:r[2],month:0,week:0});e.month++;if(r[0]>=t0)e.week++;});
   const stalls=[];touched.forEach(id=>{const L=(byPat[id]||[]).slice(-20);if(L.length<10)return;const right=L.filter(r=>r[2]).length;if(right/L.length>=.6)return;
     const mixed=Object.values(confBy).filter(e=>e.a===id).sort((x,y)=>y.month-x.month).slice(0,2).map(e=>e.b);
@@ -60,7 +60,7 @@ function questions(c){const out=[],w=c.week,t0=kms(w.start),t1=kms(addDays(w.end
          mistakes, plan, shifts, errors, fails, ua, note, lastReview{week, answers[{q,action}], done{}}} — plain data only */
 function buildPacket(c){const w=c.week,t0=kms(w.start),t1=kms(addDays(w.end,1));const P=c.pat||{};
   const nm=id=>(P[id]&&P[id].name)||id;
-  const log=(c.log||[]).filter(r=>Array.isArray(r)&&typeof r[0]==='number'&&P[r[1]]);
+  const log=(c.log||[]).filter(r=>Array.isArray(r)&&typeof r[0]==='number'&&P[r[1]]&&r[5]!=='n');
   const W=log.filter(r=>r[0]>=t0&&r[0]<t1);
   const right=W.filter(r=>r[2]).length,real=W.filter(r=>r[4]).length,red=W.filter(r=>P[r[1]].red);
   const src={};W.forEach(r=>{const k=isStr(r[5])&&r[5]?r[5].slice(0,2):'o';src[k]=(src[k]||0)+1;});
