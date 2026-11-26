@@ -233,7 +233,7 @@ function ln_tol(len){return len<6?0:len<9?1:len<16?2:3;}
 function ln_resolve(text){const raw=String(text||'').trim();const q=ln_norm(raw);if(!q)return {none:true,empty:true};const X=ln_keys();
   const pick=(hit,how,extra)=>{const ids=Object.keys(hit);if(ids.length===1){const id=ids[0];const h=hit[id]||{};const f=(extra||[]).slice();
       const same=String(h.raw||'').toLowerCase().replace(/\s+/g,' ')===raw.toLowerCase().replace(/\s+/g,' ');
-      if(same){}else if(h.kind==='syn'){const ab=/^[A-Z0-9:]{2,6}s?$/.test(h.raw||'');f.unshift((ab?'abbreviation':'other name')+' “'+h.raw+'”');}else if(h.kind==='short')f.unshift('short form “'+h.raw+'”');
+      if(same&&h.kind==='name'){}else if(h.kind==='syn'){const ab=/^[A-Z0-9:]{2,6}s?$/.test(h.raw||'');f.unshift((ab?'abbreviation':'other name')+' “'+h.raw+'”');}else if(h.kind==='short')f.unshift('short form “'+h.raw+'”');
       const lit=raw.toLowerCase().replace(/\s+/g,' ');if(h.raw&&lit!==String(h.raw).toLowerCase()&&!f.length)f.push('punctuation, case or filler words');
       return {id,forgiven:f,how};}
     return {amb:ids};};

@@ -47,8 +47,9 @@ function ln_lvhSetup(host){const w=host.querySelector('#tk_lvhOut')&&host.queryS
   const ans=new Set();LN_ST.lvh={w,ans};
   w.querySelectorAll('.tk-sl output').forEach(o=>{o.innerHTML='<span class="muted">not set</span>';});
   w.querySelectorAll('.tk-segrow .tool').forEach(b=>b.setAttribute('aria-pressed','false'));
-  w.querySelectorAll('.tk-sl').forEach(sl=>{const k=sl.dataset.k;sl.querySelector('input[type=range]').addEventListener('input',()=>{ans.add(k);ln_lvhPost();});sl.querySelectorAll('.tk-pm').forEach(b=>b.addEventListener('click',()=>{ans.add(k);ln_lvhPost();}));});
-  w.querySelectorAll('.tk-segrow').forEach(sg=>sg.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>{ans.add(sg.dataset.k);ln_lvhPost();})));
+  /* answered flags are set in the capture phase, before the tool recalculates; the verdict is re-checked when its output changes */
+  w.addEventListener('input',e=>{const sl=e.target.closest&&e.target.closest('.tk-sl');if(sl)ans.add(sl.dataset.k);},true);
+  w.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('.tk-sl .tk-pm,.tk-segrow .tool');if(t){const r=t.closest('.tk-sl,.tk-segrow');if(r)ans.add(r.dataset.k);}},true);
   new MutationObserver(()=>{if(!LN_ST.lvhBusy)ln_lvhPost();}).observe(out,{childList:true});ln_lvhPost();}
 function ln_lvhPost(){const L=LN_ST.lvh;if(!L||!L.w.isConnected)return;const w=L.w,out=w.querySelector('#tk_lvhOut');if(out.querySelector('[data-ln-settle],[data-ln-settled="0"]'))return;const v=tk_read(w);const R=ln_lvhRanges(w);
   const keys=[...w.querySelectorAll('.tk-sl,.tk-segrow')].map(x=>x.dataset.k);const open=keys.filter(k=>!L.ans.has(k));
@@ -71,9 +72,10 @@ const LN_LR={weak:2,moderate:4,strong:10};
 function ln_ptLab(q){return q<.1?'very unlikely':q<.3?'unlikely':q<.7?'possible':q<.9?'likely':'very likely';}
 function ln_ptPost(p,lr){const o=p/(1-p);return o*lr/(1+o*lr);}
 function ln_ptSetup(host){const out=host.querySelector('#tk_ptOut');if(!out)return;const w=out.closest('.card');const st={find:false,pre:false,band:false};LN_ST.pt={w,out,st};
-  w.querySelectorAll('.tk-finds .tool').forEach(b=>{b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>{st.find=true;st.band=false;ln_ptPost2();});});
-  w.querySelectorAll('#tk_band .tool').forEach(b=>b.addEventListener('click',()=>{st.band=true;ln_ptPost2();}));
-  const sl=w.querySelector('.tk-sl[data-k="pre"]');if(sl){sl.querySelector('output').innerHTML='<span class="muted">not set</span>';sl.querySelector('input[type=range]').addEventListener('input',()=>{st.pre=true;ln_ptPost2();});sl.querySelectorAll('.tk-pm').forEach(b=>b.addEventListener('click',()=>{st.pre=true;ln_ptPost2();}));}
+  w.querySelectorAll('.tk-finds .tool').forEach(b=>b.setAttribute('aria-pressed','false'));
+  const sl=w.querySelector('.tk-sl[data-k="pre"]');if(sl)sl.querySelector('output').innerHTML='<span class="muted">not set</span>';
+  w.addEventListener('click',e=>{if(!e.target.closest)return;if(e.target.closest('.tk-finds .tool')){st.find=true;st.band=false;}else if(e.target.closest('#tk_band .tool'))st.band=true;else if(e.target.closest('.tk-sl[data-k="pre"] .tk-pm'))st.pre=true;},true);
+  w.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('.tk-sl[data-k="pre"]'))st.pre=true;},true);
   new MutationObserver(()=>{if(!LN_ST.ptBusy)ln_ptPost2();}).observe(out,{childList:true});ln_ptPost2();}
 function ln_ptPost2(){const P=LN_ST.pt;if(!P||!P.w.isConnected)return;const {w,out,st}=P;
   const pre=+w.querySelector('.tk-sl[data-k="pre"] input[type=range]').value/100;
