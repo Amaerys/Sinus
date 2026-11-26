@@ -193,8 +193,9 @@ function clSettings(){const sb=$('sheetBody');if(!sb||!sb.querySelector('#rstBtn
   const diag=[...sb.querySelectorAll('.set-sec')].find(x=>/Diagnostics/.test(x.textContent));sb.insertBefore(sec,diag||null);
   sec.querySelector('#clOn').addEventListener('change',e=>{clS().off=!e.target.checked;save();sec.querySelector('#clNow').disabled=!e.target.checked;clPaint();toast(e.target.checked?'Weekly review on.':'Weekly review off: no packets are sent and no reviews are read.');});
   const ta=sec.querySelector('#clNote');ta.addEventListener('input',()=>{clS().note[CL.loopWeek(dkey()).start]=ta.value.slice(0,1200);clearTimeout(ta._t);ta._t=setTimeout(save,600);});
-  sec.querySelector('#clNow').addEventListener('click',async()=>{if(!clOn())return;const c=DR().cfg()||{};if(c.kind!=='drive'){toast('Turn on Drive sync first (Sync across devices → Google Drive).');return;}
-    if(!DR().token()){try{await DR().signIn();}catch(e){toast(e.message);return;}}
+  sec.querySelector('#clNow').addEventListener('click',async()=>{if(!clOn())return;const c=DR().cfg()||{};if(c.kind!=='drive'){toast('Connect Google Drive first: turn on Drive sync (Settings → Sync across devices → Google Drive), then tap Send now again.');return;}
+    if(!DR().token()){toast('Connect Google Drive first: signing in to Google…');try{await DR().signIn();}catch(e){toast('Connect Google Drive first: sign in to Google (Sync across devices → Sync now), then tap Send now again.'+(e&&e.message?' ('+e.message+')':''));return;}
+      if(!DR().token()){toast('Connect Google Drive first: sign in to Google (Sync across devices → Sync now), then tap Send now again.');return;}}
     toast('Sending the week packet…');const r=await clTick('now');toast(r.error?clStatusHtml():r.skip?'Busy: try again in a moment.':'Week packet '+(r.packet==='same'?'already up to date':'sent')+(r.reviews&&r.reviews.got?'; '+r.reviews.got+' new review'+(r.reviews.got>1?'s':''):'')+'.');});
   sec.querySelector('[data-clopen]').addEventListener('click',()=>go('concept','weekreport'));}
 {const _os=openSheet;openSheet=function(html){_os.apply(this,arguments);try{Promise.resolve().then(()=>{try{clSettings();}catch(e){}});}catch(e){}};}

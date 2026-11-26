@@ -29,7 +29,11 @@ function ln_qSetup(){const p=Q.cur;if(!p)return;LN_Q.cur=p.id;let f=ln_fmt(p.id)
 function ln_fmtFeature(p){const ids=(Q.opts||[]).filter(x=>PAT[x]);if(ids.length<3)return false;let T=null;try{T=qz_truth(p.id,ln_qv().data());}catch(e){}
   const own=new Set((p.look||[]).map(s=>String(s).trim().toLowerCase()));const used=new Set();const rows=[];
   const right=(p.look||[])[Math.floor(Math.random()*(p.look||[]).length)];if(!right)return false;used.add(right.trim().toLowerCase());
-  ids.forEach(x=>{if(x===p.id){rows.push([x,right]);return;}const L=shuffle(((PAT[x].look)||[]).slice());
+  const kf=typeof rc_kfRows==='function'?rc_kfRows(p,ids):null;   /* combined patterns: curated rows (parts/97-rcfix.js) */
+  if(kf)rows.push(...kf);else
+  ids.forEach(x=>{if(x===p.id){rows.push([x,right]);return;}
+    {const ad=typeof rc_kfAdd==='function'?rc_kfAdd(x,p.id):null;if(ad&&!used.has(ad.toLowerCase())){used.add(ad.toLowerCase());rows.push([x,ad]);return;}}
+    const L=shuffle(((PAT[x].look)||[]).slice());
     const s=L.find(t=>{const k=String(t).trim().toLowerCase();if(own.has(k)||used.has(k))return false;try{if(T&&qzLookTrue(t,T))return false;}catch(e){}return true;});
     if(s){used.add(s.trim().toLowerCase());rows.push([x,s]);}});
   if(rows.length<3)return false;Q.opts=rows.map(r=>r[0]);

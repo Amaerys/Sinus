@@ -33,11 +33,21 @@ const DEVSTORE=(function(){
   function readSlots(k){k=k||KEY;return tx('readonly',(st,box)=>{const a=st.get(k+'|A'),b=st.get(k+'|B');box.v={};
     a.onsuccess=()=>{box.v.A=a.result||null;};b.onsuccess=()=>{box.v.B=b.result||null;};}).then(v=>{const o={};['A','B'].forEach(s=>{const x=v[s];if(x)o[s]={slot:s,t:+x.t||0,len:+x.len||0,at:+x.at||0,sum:x.sum,good:good(x),raw:x.raw};});return o;});}
   const bestOf=sl=>[sl.A,sl.B].filter(x=>x&&x.good).sort((a,b)=>b.t-a.t)[0]||null;
+  /* core content of a parsed state: answers logged + patterns with stats, studied or scheduled (0 = an emptied state) */
+  const obj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+  function core(j){if(!obj(j))return 0;const n=o=>obj(o)?Object.keys(o).length:0;
+    return (obj(j.mx)&&Array.isArray(j.mx.log)?j.mx.log.length:0)+(obj(j.stats)?Object.keys(j.stats).filter(k=>j.stats[k]&&+j.stats[k].n>0).length:0)+n(j.studied)+n(j.srs);}
+  const coreRaw=raw=>{try{return core(JSON.parse(raw));}catch(e){return -1;}};
+  /* well-formed but hollow: parses, yet has lost its core content while a saved copy still holds some */
+  const hollow=(raw,rich)=>coreRaw(raw)===0&&rich>0;
   /* write the slot that is not the newest good one; skip when a slot already holds this copy or a newer one (another tab) */
   function writeSlot(raw,t){const c=sum(raw);return tx('readwrite',(st,box)=>{const a=st.get(KEY+'|A'),b=st.get(KEY+'|B');
     b.onsuccess=()=>{const A=a.result,B=b.result;const ok=x=>x&&typeof x.raw==='string'&&x.raw.length===x.len;
       const ta=ok(A)?+A.t||0:-1,tb=ok(B)?+B.t||0:-1;
       const put=id=>{const rec={id:KEY+'|'+id,k:KEY,slot:id,t,raw,sum:c,len:raw.length,at:Date.now()};try{st.put(rec);}catch(e){box.err=e;try{st.transaction.abort();}catch(x){}return;}box.v={slot:id,rec};};
+      /* never put an emptied state over a slot with progress (Reset all progress clears the slots through its tombstone instead) */
+      {const L=Math.max(ok(A)?A.len:0,ok(B)?B.len:0);if(raw.length*2<L&&coreRaw(raw)===0){const rich=Math.max(ok(A)?coreRaw(A.raw):0,ok(B)?coreRaw(B.raw):0);
+        if(rich>0){box.v={skip:'hollow'};return;}}}
       const sa=ta>=t&&A.sum===c,sb=tb>=t&&B.sum===c;
       /* already mirrored: heal a damaged or empty other slot with the same copy, so two complete copies exist */
       if(sa||sb){const other=sa?'B':'A';if((sa?tb:ta)<0&&!(sa&&sb))put(other);else box.v={skip:'same',slot:sa?'A':'B'};return;}
@@ -61,7 +71,7 @@ const DEVSTORE=(function(){
     if(!D.lsOk){try{raw=JSON.stringify(S);}catch(e){raw=null;}t=D.memT||next();}
     if(raw==null)return Promise.resolve(null);
     D.pending=true;
-    return writeSlot(raw,t).then(r=>{D.pending=false;D.idbOk=true;D.idbErr='';if(r&&r.rec){D.slots[r.slot]={slot:r.slot,t:r.rec.t,len:r.rec.len,at:r.rec.at,good:true};}
+    return writeSlot(raw,t).then(r=>{D.pending=false;D.idbOk=true;D.idbErr='';D.hollow=!!(r&&r.skip==='hollow');if(r&&r.rec){D.slots[r.slot]={slot:r.slot,t:r.rec.t,len:r.rec.len,at:r.rec.at,good:true};}
         if(r&&r.slot)D.last={t,at:Date.now(),slot:r.slot};if(D.notSaved)clearNotSaved();paint();return r;})
       .catch(e=>{D.pending=false;D.idbOk=false;D.idbErr=(e&&e.message)||String(e);D.dirty=true;if(!D.lsOk)markNotSaved();paint();return null;});}
   function markNotSaved(){D.notSaved=true;clearTimeout(D.rt);D.retryAt=Date.now()+30000;D.rt=setTimeout(()=>{D.rt=0;if(D.notSaved&&!blocked()){try{save();}catch(e){}}},30000);paint();}
@@ -91,11 +101,14 @@ const DEVSTORE=(function(){
     if(!hasIdb){D.ready=true;D.idbOk=false;D.idbErr='This browser has no IndexedDB.';paint();return;}
     try{
       if(tombGet().includes(KEY)){await dropSlots(KEY);tombDel(KEY);D.slots={};D.ready=true;schedule();paint();return;}
-      const sl=await readSlots();D.slots=sl;const best=bestOf(sl);D.idbOk=true;
+      const sl=await readSlots();D.slots=sl;let best=bestOf(sl);D.idbOk=true;
+      /* a hollow newest slot never wins over an older slot that still holds progress */
+      if(best){const o=[sl.A,sl.B].find(x=>x&&x.good&&x!==best);if(o&&coreRaw(best.raw)===0&&coreRaw(o.raw)>0)best=o;}
       if(best)D.memT=Math.max(D.memT,best.t);
       let why=null;
       if(best){if(S_LOAD==='none'||S_LOAD==='bad'||S_LOAD==='blocked')why=S_LOAD;
-        else if(lsW0&&best.t>lsW0){const cur=lsGet(KEY);if(cur==null||sum(cur)!==best.sum)why='older';}}
+        else if(lsW0&&best.t>lsW0){const cur=lsGet(KEY);if(cur==null||sum(cur)!==best.sum)why='older';}
+        if(!why&&S_LOAD==='ok'){const cur=lsGet(KEY);if(cur!=null&&sum(cur)!==best.sum&&hollow(cur,coreRaw(best.raw))){why='hollow';try{localStorage.setItem(KEY+'.corrupt',cur);}catch(e){}}}}
       if(why){restore(best,why);return;}
       try{sessionStorage.removeItem(GUARD);}catch(e){}   /* this boot needed no restore: the next one may reload again */
       D.ready=true;D.dirty=true;schedule();paint();
@@ -120,7 +133,7 @@ const DEVSTORE=(function(){
   document.addEventListener('click',e=>{try{const r=e.target&&e.target.closest&&e.target.closest('#rstBtn');if(r&&r.dataset.sure){D.erasing=true;clearTimeout(D.tm);tombAdd(KEY);dropSlots(KEY).catch(()=>{});}}catch(x){}},true);
   {const _r=profRemove;profRemove=function(slug){const r=_r.apply(this,arguments);try{if(slug&&slug!==PROF_SLUG){const k='sinus-ecg-v1:'+slug;tombAdd(k);dropSlots(k).then(()=>tombDel(k)).catch(()=>{});}}catch(e){}return r;};}
   boot();
-  return {D,KEY,DB,WKEY,TOMB,sum,fmt,hm,flush,readSlots,bestOf,
+  return {D,KEY,DB,WKEY,TOMB,sum,fmt,hm,flush,readSlots,bestOf,core,
     state:()=>({ready:D.ready,lsOk:D.lsOk,idbOk:D.idbOk,idbErr:D.idbErr,notSaved:D.notSaved,pending:D.pending||!!D.tm,dirty:D.dirty,last:D.last,restored:D.restored,persisted:D.persisted,memT:D.memT,lsW0,load:S_LOAD})};
 })();
 window.SINUS_DEVSTORE=DEVSTORE;
