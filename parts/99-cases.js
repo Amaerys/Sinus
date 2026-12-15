@@ -1,0 +1,60 @@
+/* ================= CASES & QUIZ 15/12 (owner's interview): real ECGs in cases, the answer drawn on the tracing,
+   a harder look-alike duel =================
+   1. Explain on the tracing: after a quiz answer, the giveaway leads are outlined on the ECG itself, real ECGs too, and the
+      feedback says which leads to look at.
+   2. ER cases on real ECGs: when the case's pattern has a good real 12-lead recording (q ≥ 0.9), the case shows it instead of the
+      drawn one, labelled "real recording of this pattern" (the vignette and vitals stay the case's own). Settings-free:
+      Practise → ER cases has a switch "Use real ECGs" (on).
+   3. Look-alike duel (Practise → Drill): two ECGs side by side, one pattern and its classic look-alike (DUELS, ENRICH);
+      tap the one asked for. Real recordings when both exist. 10 rounds; misses log like any drill answer (source 'u').
+   Wraps answer, md_case, md_viewer. */
+(function(){
+  /* 1 */
+  const _ans=answer;answer=function(id,btn){const pre=Q.answered;const r=_ans.apply(this,arguments);if(pre||Q.exam)return r;
+    try{const p=Q.cur,RR=Q.realRec;const f=(p.focus||[]).filter(l=>l!=='R');
+      if(f.length){if(RR){qv.set(qv.data(),f,qv.label?qv.label():p.name);}qv.showFocusBtn(true);qv.setFocus(true);
+        const fb=$('qFb');if(fb&&!fb.querySelector('.cs-onecg')){const d=document.createElement('p');d.className='cs-onecg hand';d.textContent='Look at '+f.join(', ')+': outlined on the ECG.';const v=fb.querySelector('.verdict');(v||fb.firstChild).after(d);}}}catch(e){}
+    return r;};
+  /* 2 */
+  const CSK='sinus_cases_real';const realOn=()=>{try{return localStorage.getItem(CSK)!=='0';}catch(e){return true;}};
+  const _mc=md_case;md_case=function(i){const cs=_mc.apply(this,arguments);if(cs&&cs.D){cs.D._caseId=cs.id;cs.D._caseI=i;}return cs;};
+  const _mv=md_viewer;md_viewer=function(host,mode,o){const v=_mv.apply(this,arguments);const _set=v.set;
+    v.set=function(D,f,label){_set.apply(this,arguments);if(!D||!D._caseId||!realOn())return;const id=D._caseId,i=D._caseI||0;
+      const pick=()=>{const L=((REAL&&REAL.byPat[id])||[]).filter(o=>(o.q||0)>=.9&&(o.leads||[]).length>=12);return L.length?L[i%L.length]:null;};
+      (REAL?Promise.resolve():loadReal()).then(()=>{const o=pick();if(!o)return;return decodeReal(o).then(R=>{if(!host.isConnected)return;
+        _set.call(v,R,(PAT[id].focus||[]).filter(l=>l!=='R'),(label||'')+' · real recording');
+        if(!host.querySelector('.cs-real')){const n=document.createElement('p');n.className='note cs-real';const S=RSRC[o.ds]||{};
+          n.textContent='Real recording of this pattern ('+(S.short||o.ds)+' '+o.rec+(o.info?', '+o.info:'')+'), not this patient’s own ECG.';host.appendChild(n);}});}).catch(()=>{});};
+    return v;};
+  {const _b=md_casesBuild;md_casesBuild=function(host){_b.apply(this,arguments);try{
+    const sw=document.createElement('label');sw.className='set-tog cs-sw';sw.innerHTML='<span>Use real ECGs<small>When a good real recording of the case’s pattern exists, the case shows it.</small></span><input type="checkbox"'+(realOn()?' checked':'')+'>';
+    host.prepend(sw);sw.querySelector('input').onchange=e=>{try{localStorage.setItem(CSK,e.target.checked?'1':'0');}catch(x){}};}catch(e){}};
+    try{CON.cases.build=md_casesBuild;}catch(e){}}
+  /* 3 */
+  function pairs(){const out=[];const seen=new Set();
+    (typeof DUELS!=='undefined'?DUELS:[]).forEach(d=>{if(PAT[d.d]&&PAT[d.m]&&!PAT[d.d].nq&&!PAT[d.m].nq){const k=[d.d,d.m].sort().join('|');if(!seen.has(k)){seen.add(k);out.push([d.d,d.m,d.t||[]]);}}});
+    Object.keys(ENRICH).forEach(a=>((ENRICH[a]||[])[1]||[]).forEach(b=>{if(PAT[a]&&PAT[b]&&!PAT[a].nq&&!PAT[b].nq){const k=[a,b].sort().join('|');if(!seen.has(k)){seen.add(k);out.push([a,b,[]]);}}}));
+    return out;}
+  async function ecgOf(id,seed){try{if(!REAL)await loadReal();const L=((REAL&&REAL.byPat[id])||[]).filter(o=>(o.q||0)>=.9&&(o.leads||[]).length>=12);if(L.length){const o=L[seed%L.length];return {D:await decodeReal(o),real:true};}}catch(e){}
+    return {D:synth(makeParams(PAT[id],seed)),real:false};}
+  function duelBuild(host){host.innerHTML='';const P=pairs();const st={i:0,n:10,c:0,seed:Math.floor(Math.random()*1e6)};
+    const w=document.createElement('div');w.className='cs-duel';host.appendChild(w);
+    async function round(){if(st.i>=st.n){w.innerHTML='<div class="card"><div class="eyebrow">Look-alike duel</div><h2 class="ch">'+st.c+' of '+st.n+'</h2><p>'+(st.c>=8?'You can tell them apart. Most people cannot.':st.c>=5?'Half the impostors got past you. Run it again.':'The look-alikes won this round. That is what they do.')+'</p><div class="btnrow"><button class="btn" data-du-again>Another 10</button></div></div>';
+        w.querySelector('[data-du-again]').onclick=()=>{st.i=0;st.c=0;st.seed+=97;round();};return;}
+      const pr=P[(st.seed+st.i*7)%P.length];const want=(st.seed+st.i)%2?pr[0]:pr[1],other=want===pr[0]?pr[1]:pr[0];const left=(st.seed>>(st.i%8))%2===0;
+      w.innerHTML='<div class="card"><div class="eyebrow">Look-alike duel · '+(st.i+1)+' of '+st.n+'</div><h2 class="ch">Which one is '+esc(PAT[want].name)+'?</h2><p class="note">The other is '+esc(PAT[other].name)+'. Tap the ECG.</p></div><div class="cs-pair"><div class="cs-side" data-du="a"></div><div class="cs-side" data-du="b"></div></div><div class="card cs-fb" hidden></div>';
+      const [A,B]=await Promise.all([ecgOf(left?want:other,st.seed+st.i),ecgOf(left?other:want,st.seed+st.i+1)]);
+      const va=md_viewer(w.querySelector('[data-du="a"]'),'12'),vb=md_viewer(w.querySelector('[data-du="b"]'),'12');va.set(A.D,[],'ECG A'+(A.real?' · real':''));vb.set(B.D,[],'ECG B'+(B.real?' · real':''));
+      ['a','b'].forEach((s,k)=>{const b=document.createElement('button');b.className='btn ghost';b.textContent='This one ('+'AB'[k]+')';b.dataset.duPick=s;w.querySelector('[data-du="'+s+'"]').appendChild(b);});
+      w.querySelectorAll('[data-du-pick]').forEach(b=>b.onclick=()=>{const ok=(b.dataset.duPick==='a')===left;st.c+=ok?1:0;
+        try{mxS().log.push([Date.now(),want,ok?1:0,0,A.real||B.real?1:0,'u']);save();}catch(e){}
+        w.querySelectorAll('[data-du-pick]').forEach(x=>x.disabled=true);
+        (left?va:vb).set((left?A:B).D,(PAT[want].focus||[]).filter(l=>l!=='R'),PAT[want].name);(left?va:vb).setFocus(true);
+        (left?vb:va).set((left?B:A).D,(PAT[other].focus||[]).filter(l=>l!=='R'),PAT[other].name);(left?vb:va).setFocus(true);
+        const fb=w.querySelector('.cs-fb');fb.hidden=false;const tips=(pr[2]&&pr[2].length?pr[2]:[(PAT[want].look||[])[0],(PAT[other].look||[])[0]]).filter(Boolean);
+        fb.innerHTML='<p><b>'+(ok?'Right.':'No: it was '+(left?'A':'B')+'.')+'</b> How to tell them apart:</p><ul class="bul">'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><div class="btnrow"><button class="btn" data-du-next>Next</button></div>';
+        fb.querySelector('[data-du-next]').onclick=()=>{st.i++;round();};});}
+    round();}
+  try{if(!CON.duel){const t={id:'duel',name:'Look-alike duel',intro:'Two ECGs side by side: a pattern and the one it is mistaken for. Pick the one asked for. Real recordings where they exist.',eyebrow:'Drill',mode:true,sec:'practice',set:'drill',build:duelBuild};MODES.push(t);CON[t.id]=t;
+    if(N2_PMAP)N2_PMAP.duel=['practise','drill'];if(N2_PILLS&&N2_PILLS.practise){const k=N2_PILLS.practise.findIndex(p=>p[2]==='drill');N2_PILLS.practise.splice(k<0?N2_PILLS.practise.length:k,0,['concept-duel','Look-alike duel','drill']);}}}catch(e){}
+})();

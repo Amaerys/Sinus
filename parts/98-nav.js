@@ -15,10 +15,15 @@
   N2_PILLS.practise=pr.filter(p=>!REAL.includes(p[0]));
   const tools=(N2_PILLS.tools||[]);const me=N2_PILLS.me;const k=me.findIndex(p=>p[0]==='@settings');
   me.splice(k<0?me.length:k,0,...tools);delete N2_PILLS.tools;
+  /* special topics the owner asked for (paediatric, devices, tox and drugs, athletes and OH screening) live in Learn */
+  const TOPICS=['peds','devices','tox','toxplus','toolscreen','ohscreen','ers'];
+  N2_PILLS.me=N2_PILLS.me.filter(p=>!['concept-toolscreen','concept-devices'].includes(p[0]));
+  N2_PILLS.learn.splice(2,0,['concept-topics','Special topics']);
   /* views and pages */
   Object.assign(N2_VIEWS,{room:['real','room'],resources:['real','resources'],casebook:['real','casebook'],tools:['me','tools'],lab:['me','lab']});
   ['serial','photos'].forEach(id=>{N2_PMAP[id]=['real'];});
   Object.keys(N2_PMAP).forEach(id=>{const v=N2_PMAP[id];if(v[0]==='tools')N2_PMAP[id]=['me',v[1]];});
+  TOPICS.forEach(id=>{N2_PMAP[id]=['learn','concept-topics'];});N2_PMAP.topics=['learn','concept-topics'];
   const _po=n2_pageOf;n2_pageOf=function(id){const r=_po.apply(this,arguments);return r&&r[0]==='tools'?['me',r[1]]:r;};
   const _rt=n2_root;n2_root=function(tab){if(tab==='real')return 'room';if(tab==='tools')return 'tools';return _rt.apply(this,arguments);};
   /* pills in Me that point at a tools page should light up when that page is open */
@@ -34,4 +39,8 @@
     practise:['Practise','Quiz and ER cases, the mock exam, drills and games.'],
     me:['Me','Readiness, your competency map, weekly review, portfolio, the tools and settings.']});delete NAVH.tools;}catch(e){}
   try{if(lastInGroup)Object.keys(lastInGroup).forEach(k=>{if(!N2_TABL[k])delete lastInGroup[k];});}catch(e){}
+  /* Special topics: one page that opens each topic */
+  try{if(!CON.topics){const t={id:'topics',name:'Special topics',intro:'Children, pacemakers and devices, drugs and poisons, athletes and occupational screening: the ECGs that follow different rules.',eyebrow:'Learn',mode:true,sec:'learn',
+    build(host){const L=TOPICS.filter(id=>CON[id]).map(id=>'<button class="card tcard" data-go="concept-'+id+'"><b>'+esc(CON[id].name)+'</b><span>'+esc(CON[id].intro||'')+'</span></button>').join('');
+      host.innerHTML='<div class="tgrid2">'+L+'</div>';host.onclick=e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go);};}};MODES.push(t);CON[t.id]=t;}}catch(e){}
 })();

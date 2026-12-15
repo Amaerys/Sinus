@@ -1,0 +1,53 @@
+/* ================= LESSON STUDIO (15/12/2026) ================= */
+.ls-card{display:grid;gap:12px}
+.ls-head{display:flex;gap:12px;align-items:flex-end}
+.hp-wrap{flex:none;width:52px;height:46px;display:grid;place-items:end center}
+.hp-heart{width:48px;height:43px;overflow:visible}
+.hp-heart .hp-body{fill:#e8462e}.hp-heart .hp-eye{fill:#17110f}.hp-heart .hp-shine{fill:#ffd6cc}
+.hp-say{margin:0;flex:1;background:var(--surface-2);border:1.5px solid var(--line);border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:15px;line-height:1.45;min-height:3em}
+.ls-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.ls-tabs::-webkit-scrollbar{display:none}
+.ls-tab{flex:none;display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:0 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--fg);font:600 13px var(--f-body)}
+.ls-tab i{font:600 11px var(--f-mono);font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent-ink)}
+.ls-tab[aria-selected="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.ls-body{display:grid;gap:10px;min-height:120px}
+.ls-body p{margin:0}
+.ls-hook{font-size:1.35em}
+.ls-leads{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.ls-leads .tool{min-height:42px;font-weight:600}
+.ls-leads .tool.right{background:var(--good);border-color:var(--good);color:#fff}
+.ls-leads .tool.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.ls-opts{display:grid;gap:8px}
+.ls-sl{display:grid;gap:4px;font-size:14px}
+.ls-sl b{font-family:var(--f-mono)}
+@media (max-width:520px){.ls-leads{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* the heart overacts: each act plays once when the heart speaks (respecting reduced motion) */
+@media (prefers-reduced-motion:no-preference){
+  html:not(.nomotion) .hp-heart.hp-go.hp-race{animation:hp-race .25s ease-in-out 6}
+  html:not(.nomotion) .hp-heart.hp-go.hp-drag{animation:hp-drag 1.6s ease-in-out 2}
+  html:not(.nomotion) .hp-heart.hp-go.hp-skip{animation:hp-skip 1.8s ease-in-out 1}
+  html:not(.nomotion) .hp-heart.hp-go.hp-faint{animation:hp-faint 1.4s cubic-bezier(.5,0,.6,1) 1 forwards}
+  html:not(.nomotion) .hp-heart.hp-go.hp-clutch{animation:hp-clutch .9s ease-in-out 2}
+  html:not(.nomotion) .hp-heart.hp-go.hp-shrug{animation:hp-shrug .9s ease-in-out 1}
+  html:not(.nomotion) .hp-heart.hp-go.hp-wobble{animation:hp-wobble 1s ease-in-out 1}
+  html:not(.nomotion) .hp-heart.hp-go.hp-zap{animation:hp-zap .6s steps(2) 3}
+  html:not(.nomotion) .hp-heart.hp-go.hp-flutter{animation:hp-flutter .5s ease-in-out 4}
+}
+.hp-heart{transform-origin:50% 90%}
+@keyframes hp-race{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@keyframes hp-drag{0%,100%{transform:scale(1)}20%{transform:scale(1.08)}60%{transform:scale(.97)}}
+@keyframes hp-skip{0%,30%,100%{transform:none}10%{transform:scale(1.1)}45%{transform:translateY(-3px)}70%{transform:scale(1.12)}}
+@keyframes hp-faint{0%{transform:none}40%{transform:rotate(-8deg)}100%{transform:rotate(90deg) translate(10px,6px);opacity:.75}}
+@keyframes hp-clutch{0%,100%{transform:none}25%{transform:scale(.9) rotate(-4deg)}50%{transform:scale(.92) rotate(4deg)}}
+@keyframes hp-shrug{0%,100%{transform:none}40%{transform:translateY(-5px)}}
+@keyframes hp-wobble{0%,100%{transform:none}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+@keyframes hp-zap{0%{filter:none}50%{filter:brightness(1.6) drop-shadow(0 0 3px #ffd54a)}100%{filter:none}}
+@keyframes hp-flutter{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px) scale(1.04)}75%{transform:translateX(2px) scale(.98)}}
+/* ================= CASES & QUIZ 15/12 ================= */
+.cs-onecg{margin:6px 0 0;font-size:1.2em}
+.cs-real{margin:6px 10px 0}
+.cs-sw{margin-bottom:10px}
+.cs-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cs-side{display:grid;gap:8px;min-width:0}
+.cs-duel{display:grid;gap:12px}
+@media (max-width:900px){.cs-pair{grid-template-columns:1fr}}
