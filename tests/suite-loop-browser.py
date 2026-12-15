@@ -1,7 +1,7 @@
 """Lane 7: the weekly Claude loop in the real app, against a fake Google Drive (tests/fakedrive.py), clock pinned.
 Drive round trip (packet out in place, reviews in), packet shape from real state, error log, hostile review files,
 the Week report (text stays text, "no longer fits"), actions applied only on a tap, Settings (switch, note, Send now),
-and the final packet on the week rollover. Usage: python3 tests/suite-loop-browser.py <port>"""
+and nothing sent on its own at the week rollover. Usage: python3 tests/suite-loop-browser.py <port>"""
 import sys, os, json, datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -214,14 +214,16 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelector('[data-theme-set=\"dark\"]')&&document.querySelector('[data-theme-set=\"dark\"]').click()")  # a save
         pg.clock.run_for(21000)
         pg.wait_for_timeout(1500)
-        P = json.loads(fd.text(old_id))
-        ok(P['week']['final'] is True and writes_old() == w0 + 1, 'last week written once more with final:true (%d writes)' % (writes_old() - w0))
-        nw = fd.by_name('sinus-packet-%s.json' % NEXT)
-        ok(len(nw) == 1 and json.loads(fd.text(nw[0]['id']))['week']['start'] == NEXT, 'the new week’s packet is started')
+        # owner's rule (15/12/2026): nothing is sent on its own; only "Send now" writes a packet
+        ok(writes_old() == w0 and not fd.by_name('sinus-packet-%s.json' % NEXT), 'week rollover and saves send nothing on their own')
         pg.evaluate("document.querySelector('[data-theme-set=\"light\"]')&&document.querySelector('[data-theme-set=\"light\"]').click()")
         pg.clock.run_for(11 * 60000)
         pg.wait_for_timeout(1500)
-        ok(writes_old() == w0 + 1, 'the final packet is written only once')
+        ok(writes_old() == w0 and not fd.by_name('sinus-packet-%s.json' % NEXT), 'still nothing sent after 11 minutes')
+        pg.evaluate('CLOOP.sendNow()')
+        pg.wait_for_timeout(1500)
+        nw = fd.by_name('sinus-packet-%s.json' % NEXT)
+        ok(len(nw) == 1 and json.loads(fd.text(nw[0]['id']))['week']['start'] == NEXT, 'Send now writes the new week’s packet')
         errs2 = [e for e in errs if 'loop test boom' not in e and 'loop reject' not in e]
         ok(not errs2, 'no page errors: %r' % errs2[:3])
         print(vp, 'loop browser checks done')
