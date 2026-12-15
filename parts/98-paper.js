@@ -5,8 +5,9 @@
 (function(){
   LK_LOOKS.unshift(['paper','ECG paper','Pink grid paper, light or dark']);
   const _mig=lk_migrate;
-  lk_migrate=function(){const u=_mig.apply(this,arguments);
-    if((u.lookV||0)<3){u.look='paper';if(!u.paperMode)u.paperMode='auto';u.lookV=3;try{save();}catch(e){}}return u;};
+  lk_migrate=function(){try{const u0=uiS();if((u0.lookV||0)>=3)return u0;}catch(e){}const u=_mig.apply(this,arguments);
+    /* no save here: the change rides along with the next save (an extra save at boot upset the restore logic) */
+    if((u.lookV||0)<3){u.look='paper';if(!u.paperMode)u.paperMode='auto';u.lookV=3;}return u;};
   const _lk=lk_look;lk_look=function(){try{if(lk_u().look==='paper')return 'paper';}catch(e){}return _lk.apply(this,arguments);};
   const pmode=()=>{const m=lk_u().paperMode;return m==='light'||m==='dark'?m:'auto';};
   const dark=()=>{const m=pmode();if(m!=='auto')return m==='dark';try{return matchMedia('(prefers-color-scheme: dark)').matches;}catch(e){return false;}};
