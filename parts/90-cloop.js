@@ -98,16 +98,17 @@ async function clTick(reason){if(clBusy||!clReady())return {skip:true};clBusy=tr
   try{const week=CL.loopWeek(dkey());const c=clS();
     /* a new week: last week's packet once more, final */
     const prev=CL.loopWeek(CL.addDays(week.start,-1));
-    if(!(L.finals||{})[prev.start]&&!c.finals[prev.start]&&(L.wk===prev.start||clHadWeek(prev))){
+    /* 15/12/2026 owner: packets go only when he taps Send now; nothing is sent on a schedule */
+    if(reason==='now'&&!(L.finals||{})[prev.start]&&!c.finals[prev.start]&&(L.wk===prev.start||clHadWeek(prev))){
       out.final=await clWritePacket(clPacket(prev,true));const f=Object.assign({},clGet().finals||{});f[prev.start]=1;clSet({finals:f});c.finals[prev.start]=1;
       Object.keys(c.finals).sort().slice(0,-12).forEach(k=>delete c.finals[k]);save();}
-    if(reason==='now'||now-(L.pAt||0)>=CL_PACKET_MS){out.packet=await clWritePacket(clPacket(week,false));clSet({wk:week.start});}
+    if(reason==='now'){out.packet=await clWritePacket(clPacket(week,false));clSet({wk:week.start});}
     if(reason==='now'||(reason==='sync'&&now-(L.rAt||0)>=CL_REVIEW_MS))out.reviews=await clReadReviews();
     clPaint();return out;}
   catch(e){const m=e&&e.message||String(e);clSet({pOk:false,pMsg:m==='nosignin'?'Sign in to Google (Settings → Sync now) to send the week packet.':'The weekly loop could not reach Drive ('+m+').'});clPaint();return {error:m};}
   finally{clBusy=false;}}
 function clSoon(reason,ms){clearTimeout(clTimer);clTimer=setTimeout(()=>{clTick(reason).catch(()=>{});},ms==null?20000:ms);}
-{const _s=save;save=function(){const r=_s.apply(this,arguments);try{if(r&&clOn()){const L=clGet();if(clNow()-(L.pAt||0)>=CL_PACKET_MS||L.wk!==CL.loopWeek(dkey()).start)clSoon('save');}}catch(e){}return r;};}
+/* no automatic packet after saves (on demand only, 15/12/2026) */
 /* a good sync = the sync record's `last` moved and it ended ok; a failed one is logged for the packet's health.failedSyncs */
 function clWatchSync(){try{const c=DR().cfg()||{};const L=clGet();
   if(c.errAt&&c.errAt!==L.errAt&&c.ok===false){const f=(L.fails||[]).concat([{at:c.errAt,error:String(c.msg||'').slice(0,200)}]).slice(-8);clSet({errAt:c.errAt,fails:f});}
@@ -152,7 +153,7 @@ function clStatusHtml(){const L=clGet();const c=DR().cfg()||{};
 function clBuild(host){const c=clS();const weeks=Object.keys(c.reviews).sort().reverse();
   const w=document.createElement('div');w.className='cl-wr';host.appendChild(w);let cur=weeks[0]||null;
   const draw=()=>{const got=cur?clReview(cur):null;const all=weeks.slice().reverse().map(k=>{const x=clReview(k);return {w:k,v:x&&x.review.score?x.review.score.value:null};});
-    if(!got){w.innerHTML='<div class="card"><div class="eyebrow">Week report</div><h2 class="ch">No review yet</h2><p>Each week Sinus sends a summary of your practice to the claude folder in your Sinus Drive folder. On Friday Claude reads it and writes a review back; it appears here. Suggestions change nothing until you tap them.</p><p class="note" data-clst>'+esc(clStatusHtml())+'</p><div class="btnrow"><button class="tool" data-n2set>Settings</button></div></div>';return;}
+    if(!got){w.innerHTML='<div class="card"><div class="eyebrow">Week report</div><h2 class="ch">No review yet</h2><p>When you want a review, tap Send now: Sinus puts a summary of this week’s practice in the claude folder of your Sinus Drive folder. Then ask Claude to review it; the review appears here. Suggestions change nothing until you tap them.</p><p class="note" data-clst>'+esc(clStatusHtml())+'</p><div class="btnrow"><button class="tool" data-n2set>Settings</button></div></div>';return;}
     clMarkRead(cur);const R=got.review,done=got.rec.done||{};
     const pick=weeks.length>1?'<div class="seg cl-weeks" role="group" aria-label="Week">'+weeks.slice(0,8).map(k=>'<button class="tool" data-clw="'+esc(k)+'" aria-pressed="'+(k===cur)+'">'+esc(CL.dmy(k).slice(0,5))+'</button>').join('')+'</div>':'';
     const ans=R.answers.map((a,i)=>{const st=done[a.q];const fits=a.action?CL.actionFits(a.action,clHas,clYuzu()):false;
@@ -183,7 +184,7 @@ try{if(!CON.weekreport){const t={id:'weekreport',name:'Week report',intro:'Claud
 
 /* ---- Settings: the switch, Send now, the owner's question ---- */
 function clSetHtml(){const c=clS();const wk=CL.loopWeek(dkey());
-  return '<div class="eyebrow">Weekly Claude review</div><p class="note">Each week Sinus writes a summary of your practice to the claude folder in your Sinus Drive folder: answers, accuracy, weak spots, mix-ups, exams and any errors the app hit. Never photos, patient details, sign-ins or data from other apps. On Friday Claude reviews it; the review appears in Me → Week report, and nothing changes until you tap a suggestion.</p>'+
+  return '<div class="eyebrow">Weekly Claude review</div><p class="note">Nothing is sent on its own. Send now writes a summary of this week to the claude folder in your Sinus Drive folder: answers, accuracy, weak spots, mix-ups, exams and any errors the app hit. Never photos, patient details, sign-ins or data from other apps. Ask Claude to review it; the review appears in Me → Week report, and nothing changes until you tap a suggestion.</p>'+
     '<label class="set-row cl-sw"><span>Weekly review</span><input type="checkbox" id="clOn"'+(clOn()?' checked':'')+'></label>'+
     '<label class="sy-f cl-note"><span>Your question for this week’s review ('+esc(CL.dmy(wk.start))+' to '+esc(CL.dmy(wk.end))+')</span><textarea id="clNote" rows="2" maxlength="1200" placeholder="Optional: anything you want Claude to look at">'+esc(c.note[wk.start]||'')+'</textarea></label>'+
     '<div class="btnrow"><button class="btn" id="clNow"'+(clOn()?'':' disabled')+'>Send now</button><button class="tool" data-close data-clopen>Week report</button></div><p class="note" id="clMsg">'+esc(clStatusHtml())+'</p>';}

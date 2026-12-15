@@ -23,7 +23,7 @@ def version(tag):
     """a new build: index.html changed, sw.js with a new VER and the matching hash"""
     idx=idx0.replace(b'</body></html>',('<!-- test build %s --></body></html>'%tag).encode(),1)
     assert idx!=idx0
-    ver=hashlib.sha256(idx).hexdigest()[:12];h=dict(HA);h['index.html']=hashlib.sha256(idx).hexdigest()
+    ver=hashlib.sha256(idx).hexdigest()[:12];h=dict(HA);h['./']=hashlib.sha256(idx).hexdigest()
     sw=re.sub(r"const VER='[0-9a-f]+'","const VER='%s'"%ver,sw0);sw=re.sub(r'const HASHES=\{[^}]*\};','const HASHES=%s;'%json.dumps(h,sort_keys=True),sw)
     return {'index.html':idx,'sw.js':sw.encode(),'ver':ver}
 V={'A':{'index.html':idx0,'sw.js':sw0.encode(),'ver':VA},'B':version('B'),'C':version('C')}
@@ -33,7 +33,11 @@ class Hd(BaseHTTPRequestHandler):
     def do_GET(self):
         if ST['down']:
             self.close_connection=True;return
-        p=self.path.split('?')[0].lstrip('/') or 'index.html';ST['hits'].append(p)
+        raw=self.path.split('?')[0]
+        if raw.endswith('.html'):   # like Cloudflare Pages: /index.html -> 308 to /, /x.html -> /x
+            loc=raw[:-len('index.html')] if raw.endswith('/index.html') else raw[:-5]
+            self.send_response(308);self.send_header('Location',loc or '/');self.end_headers();ST['hits'].append('308 '+raw);return
+        p=raw.lstrip('/') or 'index.html';ST['hits'].append(p)
         v=V[ST['v']]
         if p in ('index.html','sw.js'):
             body=v[p]
@@ -45,7 +49,7 @@ class Hd(BaseHTTPRequestHandler):
         ct={'html':'text/html; charset=utf-8','js':'text/javascript','json':'application/json','png':'image/png','webmanifest':'application/manifest+json'}.get(p.rsplit('.',1)[-1],'application/octet-stream')
         self.send_response(200);self.send_header('Content-Type',ct);self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-cache');self.end_headers();self.wfile.write(body)
 srv=ThreadingHTTPServer(('127.0.0.1',0),Hd);PORT=srv.server_address[1];threading.Thread(target=srv.serve_forever,daemon=True).start()
-U='http://127.0.0.1:%d/index.html'%PORT
+U='http://127.0.0.1:%d/'%PORT
 SHELLS="(async()=>(await caches.keys()).filter(k=>k.startsWith('sinus-shell-')).sort())()"
 VERJS="""(async()=>{const c=navigator.serviceWorker.controller;if(!c)return null;return await new Promise(r=>{const m=new MessageChannel();m.port1.onmessage=e=>r(e.data.ver);c.postMessage({t:'ver'},[m.port2]);setTimeout(()=>r('timeout'),3000);});})()"""
 def until(pg,js,ms=10000):
@@ -68,6 +72,9 @@ with sync_playwright() as p:
     ok(pg.evaluate(VERJS)==VA,'first visit: version A is running')
     ok(pg.evaluate(SHELLS)==['sinus-shell-'+VA],'first visit: one shell cache %s'%pg.evaluate(SHELLS))
     ok(not pg.evaluate('SINUS_SW.state().shown'),'first visit: no update banner')
+    ck=pg.evaluate("(async()=>{const n=(await caches.keys()).find(k=>k.startsWith('sinus-shell-'));const c=await caches.open(n);const ks=(await c.keys()).map(r=>new URL(r.url).pathname);const r=await c.match('./');return {ks,redir:r?r.redirected:null};})()")
+    ok(not any(k.endswith('.html') for k in ck['ks']) and '/' in ck['ks'],'Cloudflare-safe: the page is cached only as ./ (%s)'%[k for k in ck['ks'] if not k.startswith('/icons')])
+    ok(ck['redir'] is False,'Cloudflare-safe: the cached page is not a redirected response')
     # 2. an update arrives during a session
     pg.evaluate("location.hash='#quiz'");ok(until(pg,"document.body.classList.contains('d19-sess')",5000),'a quiz session is on screen (body.d19-sess)')
     ST['v']='B';pg.evaluate('SINUS_SW.check()')
@@ -87,7 +94,7 @@ with sync_playwright() as p:
     # 3. a corrupted file during install never activates
     ST['v']='C';ST['corrupt']=True;pg.evaluate('window.__mark=2');pg.evaluate('SINUS_SW.check()')
     pg.wait_for_timeout(5000)
-    ok(any(h=='index.html' for h in ST['hits']),'the C install fetched index.html')
+    ok(any(h=='index.html' for h in ST['hits']),'the C install fetched the page')
     reg=pg.evaluate("navigator.serviceWorker.getRegistration().then(r=>({w:!!r.waiting,i:!!r.installing,a:r.active&&r.active.state}))")
     ok(not reg['w'] and not reg['i'],'corrupted C: no waiting or installing worker %s'%reg)
     ok(not pg.evaluate('SINUS_SW.state().shown'),'corrupted C: no update banner')

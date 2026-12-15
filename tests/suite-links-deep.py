@@ -11,7 +11,7 @@ PORT = sys.argv[1] if len(sys.argv) > 1 else '8855'
 U = 'http://127.0.0.1:%s/index.html' % PORT
 NOW = datetime.datetime(2026, 11, 26, 10, 0, tzinfo=datetime.timezone(datetime.timedelta(hours=3)))
 SCOPE = 'https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/drive'
-CITRUS = 'https://amaerys.github.io/Citrus-Maxima/?from=sinus'
+CITRUS = 'https://citrus.citrusgrove.dev/?from=sinus'
 C = Checks('LINKS-DEEP')
 
 def mk(b, vp=(390, 844), scope='https://www.googleapis.com/auth/drive', signin=True):

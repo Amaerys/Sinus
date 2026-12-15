@@ -16,7 +16,7 @@
    State (per profile, synced): S.links={yz:{sent:{cardId:missTime},last:{at,n},auto,week},cp:{days,planAt,normal,off},ho:{last:{at,title}}}.
    Device only: localStorage sinus_cplan_at (when plan.json was last read). */
 const LKX={tag:{},flight:{},msg:{},busy:{},fromCitrus:false,focusYuzu:false};
-const LK_CITRUS='https://amaerys.github.io/Citrus-Maxima/';
+const LK_CITRUS='https://citrus.citrusgrove.dev/';
 const LK_PATHS={citrus:[['My Apps','hub','citrus']],'yuzu-data':[['My Apps','Yuzu']],handoff:[['My Apps','hub','handoff']]};
 const LK_NAMES={citrus:'Citrus’s folder (plan.json)','yuzu-data':'Yuzu’s collection folder',handoff:'the reasoning app’s hand-off folder'};
 const lkD=()=>window.SINUS_DRIVE||null;
@@ -192,7 +192,7 @@ try{const _rsa=rmShowAnswer;rmShowAnswer=function(ok,id){const r=_rsa.apply(this
   const row=[...box.querySelectorAll('.btnrow')].pop();const b=hoButton();(row||box).appendChild(b);b.onclick=()=>hoSend(hoReal(o,ok,id),b);}}catch(e){}return r;};}catch(e){}
 
 /* ---------- status.json: contract v2 (called by the hub wrapper in the sync block) ---------- */
-function lkStatusV2(st){const base=st.url||'https://sinus-ekg.github.io/Sinus-EKG/',today=dkey(),T=cpToday();
+function lkStatusV2(st){const base=st.url||'https://sinus.citrusgrove.dev/',today=dkey(),T=cpToday();
   st.contract=2;st.drive={byTag:true};
   let due=0,open=0,safe=null,readToday=0;try{due=dueIds().length;}catch(e){}try{open=mbGroups().filter(r=>r.open).length;}catch(e){}
   try{const s=READY&&READY.safety?READY.safety():null;safe=s&&s.score!=null?s.score:null;}catch(e){}

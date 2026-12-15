@@ -15,8 +15,8 @@
 const VER='__VER__';
 const HASHES=__HASHES__;
 const SHELL='sinus-shell-'+VER, REALC='sinus-real-v1', FONTS='sinus-fonts-v1', META='sinus-meta-v1';
-const PRE=["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-180.png", "icons/favicon-32.png", "icons/icon-128.png", "icons/icon-256.png", "icons/icon.svg", "real/index.json"];
-const ALIAS={'./':'index.html'};   /* key → file it is stored from (one fetch, two cache keys) */
+const PRE=["./", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-180.png", "icons/favicon-32.png", "icons/icon-128.png", "icons/icon-256.png", "icons/icon.svg", "real/index.json"];
+const ALIAS={};   /* 15/12/2026: the page is cached as './' only. Cloudflare Pages answers /index.html with a 308 to '/', and a cached redirected response cannot open a page */
 const offline=(what)=>new Response(what==='page'?'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sinus</title><p style="font:16px system-ui;padding:24px">Sinus is offline and this page is not saved yet. Connect once and it will work offline.</p>':'',{status:503,statusText:'Offline',headers:{'Content-Type':what==='page'?'text/html; charset=utf-8':'text/plain'}});
 const hex=buf=>[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 self.addEventListener('install',e=>{e.waitUntil((async()=>{
@@ -25,7 +25,8 @@ self.addEventListener('install',e=>{e.waitUntil((async()=>{
   const got=await Promise.all(files.map(async u=>{const r=await fetch(new Request(u,{cache:'no-cache'}));if(!r.ok)throw new Error('precache '+u+' '+r.status);
     const body=await r.clone().arrayBuffer();const want=HASHES[u];
     if(want){const h=hex(await crypto.subtle.digest('SHA-256',body));if(h!==want)throw new Error('hash mismatch '+u);}
-    return [u,r];}));
+    const plain=new Response(body,{status:r.status,statusText:r.statusText,headers:r.headers});
+    return [u,plain];}));
   /* 2. only then store, in this version's own cache */
   try{const c=await caches.open(SHELL);
     for(const [u,r] of got){const al=Object.keys(ALIAS).filter(k=>ALIAS[k]===u&&PRE.includes(k));
@@ -47,7 +48,7 @@ self.addEventListener('message',e=>{const d=e.data;
   if(d&&d.t==='ver'&&e.ports&&e.ports[0])e.ports[0].postMessage({ver:VER});});
 self.addEventListener('fetch',e=>{const req=e.request;if(req.method!=='GET')return;const url=new URL(req.url);
   if(url.origin===location.origin){
-    if(req.mode==='navigate'){e.respondWith((async()=>{const hit=await caches.match('index.html',{cacheName:SHELL});if(hit)return hit;try{return await fetch(req);}catch(err){return (await caches.match('index.html',{cacheName:SHELL}))||offline('page');}})());return;}
+    if(req.mode==='navigate'){e.respondWith((async()=>{const hit=await caches.match('./',{cacheName:SHELL});if(hit)return hit;try{return await fetch(req);}catch(err){return (await caches.match('./',{cacheName:SHELL}))||offline('page');}})());return;}
     if(/\/real\/c\d+(-[0-9a-f]+)?\.json$/.test(url.pathname)){e.respondWith(caches.open(REALC).then(async c=>{const hit=await c.match(req);if(hit)return hit;const r=await fetch(req);if(r.ok)c.put(req,r.clone());return r;}));return;}
     e.respondWith(caches.match(req,{ignoreSearch:true,cacheName:SHELL}).then(r=>r||fetch(req)).catch(()=>offline('file')));return;}
   if(/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)){e.respondWith((async()=>{const c=await caches.open(FONTS);const hit=await c.match(req);

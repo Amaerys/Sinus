@@ -15307,7 +15307,7 @@ function syUndo(){
   syPaint();syRefreshUi();toast('Last sync undone. Auto-sync paused.');}
 
 /* ---------- Settings section ---------- */
-const SY_GOK=location.protocol==='https:'&&/(^|\.)github\.io$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const SY_GOK=location.protocol==='https:'&&/(^|\.)(github\.io|citrusgrove\.dev|pages\.dev)$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const SY_GCLIENT='753489712404-ra7ahu34gjl305b4ss1765idmqg7am5s.apps.googleusercontent.com';
 function syHtml(){
   const c=syCfg();const p=syGet(SYP);const canUndo=p&&Date.now()-p.at<SY_UNDO_MS;
@@ -15316,8 +15316,8 @@ function syHtml(){
     if(kind==='drive')return '<div class="eyebrow">Sync across devices</div><p class="note">Keep your progress the same on phone, tablet and PC. Choose where the sync file lives: your Google Drive (in a hidden app folder that only Sinus can open) or a private GitHub repository.</p>'+pick+
       '<p class="note">One tap: sign in with your Google account and Sinus syncs through your Drive, with the same Google project as Citrus, Orange and Yuzu. Do the same on each device.</p>'+
       (SY_GOK?'':'<p class="note"><b>Google sign-in only works in the Sinus app.</b> This copy runs inside claude.ai, which blocks Google’s sign-in window. Open the app (and install it from there), sign in once, and your progress syncs to every device. Here you can use GitHub instead.</p>')+
-      '<details class="sy-how"><summary>Advanced: use a different Google client ID</summary><label class="sy-f"><span>Google OAuth client ID</span><input id="syClient" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com" value="'+esc(old.client||SY_GCLIENT)+'"></label><p class="note">Leave as is unless you made your own. It must list <span class="mono">https://sinus-ekg.github.io</span> in its authorised JavaScript origins.</p></details>'+
-      (SY_GOK?'<div class="btnrow"><button class="btn" id="syGoog">Sign in with Google</button></div>':'<div class="btnrow"><a class="btn" href="https://sinus-ekg.github.io/Sinus-EKG/" target="_blank" rel="noopener">Open the Sinus app</a></div>')+'<p class="note sy-msg" id="syMsg" role="status"></p>'+
+      '<details class="sy-how"><summary>Advanced: use a different Google client ID</summary><label class="sy-f"><span>Google OAuth client ID</span><input id="syClient" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com" value="'+esc(old.client||SY_GCLIENT)+'"></label><p class="note">Leave as is unless you made your own. It must list <span class="mono">https://sinus.citrusgrove.dev</span> in its authorised JavaScript origins.</p></details>'+
+      (SY_GOK?'<div class="btnrow"><button class="btn" id="syGoog">Sign in with Google</button></div>':'<div class="btnrow"><a class="btn" href="https://sinus.citrusgrove.dev/" target="_blank" rel="noopener">Open the Sinus app</a></div>')+'<p class="note sy-msg" id="syMsg" role="status"></p>'+
       '<p class="note">Google permissions: Sinus can see your Drive so it can read your Citrus plan and send cards to Yuzu; it only writes inside its own folder, Yuzu’s inbox and the hand-off folder. The sync file sits in a hidden app-data folder. The sign-in is kept only on this device.</p>';
     return '<div class="eyebrow">Sync across devices</div><p class="note">Keep your progress the same on phone, tablet and PC through a private GitHub repository that only you can see. Nothing is sent anywhere else.</p>'+pick+
       '<details class="sy-how"><summary>How to set it up (5 minutes, once)</summary><ol class="bul sy-steps">'+
@@ -15370,7 +15370,7 @@ openSheet=function(html){syOpenSheet(html);try{Promise.resolve().then(()=>{try{s
 /* ================= CITRUS HUB: Sinus tells the scheduler (Citrus Maxima) what it needs today ================= */
 /* Writes status.json into the Sinus Drive folder (found by tag citrusApp=sinus; was My Apps/hub/sinus) (the shape the scheduler reads) after each practice, at most every 5 min.
    Uses the same Google sign-in as Drive sync (one shared Client ID from the Citrus Cloud project). */
-const HUB={root:'My Apps',file:'status.json',url:'https://sinus-ekg.github.io/Sinus-EKG/',last:0,fp:'',timer:null};
+const HUB={root:'My Apps',file:'status.json',url:'https://sinus.citrusgrove.dev/',last:0,fp:'',timer:null};
 const hubGet=()=>{const h=syGet('sinus_hub')||{};if(h.layout!==2){sySet('sinus_hub',{layout:2});try{const b=syGet('sinus_bk')||{};if(b.dir){delete b.dir;sySet('sinus_bk',b);}}catch(e){}return {layout:2};}return h;};const hubSet=p=>sySet('sinus_hub',Object.assign(hubGet(),p));
 function hubStatus(){const today=dkey();const mx=S.mx&&S.mx.start?S.mx:null;const sessDone=!!(mx&&mx.done&&mx.done[today]);
   const due=dueIds().length;const rm=S.rm||{};const misses=Object.values(rm.seen||{}).filter(s=>s.m>0).length;
@@ -15460,7 +15460,7 @@ window.SINUS_LOOPDRIVE={fetch:hubFetch,tree:hubTree,find:hubFind,mk:hubMk,nameQ:
  window.SINUS_HUB.status=hubStatus;
  const _h=syHtml;syHtml=function(){let h=_h();try{if(window.SINUS_LINKS&&SINUS_LINKS.settingsHtml)h+=SINUS_LINKS.settingsHtml();}catch(e){}return h;};
  const _w=syWire;syWire=function(sec){_w(sec);try{if(window.SINUS_LINKS&&SINUS_LINKS.settingsWire)SINUS_LINKS.settingsWire(sec);}catch(e){}};
- window.SINUS_DRIVE={fetch:hubFetch,tree:hubTree,find:hubFind,nameQ:hubNameQ,FILES:HUB_FILES,FOLDER:HUB_FOLDER,root:HUB.root,citrusUrl:'https://amaerys.github.io/Citrus-Maxima/',
+ window.SINUS_DRIVE={fetch:hubFetch,tree:hubTree,find:hubFind,nameQ:hubNameQ,FILES:HUB_FILES,FOLDER:HUB_FOLDER,root:HUB.root,citrusUrl:'https://citrus.citrusgrove.dev/',
    on:()=>{const c=syGet(SYK)||{};return c.kind==='drive'&&!!c.client;},tok:()=>gTok(),full:gFull,scope:()=>GSCOPE,
    signIn:()=>gSignIn(true),paint:()=>syPaint(),hubWrite:()=>{hubSet({fp:''});return hubWrite(true);}};}
 
