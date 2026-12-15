@@ -32,7 +32,7 @@ def seed():
         log.append([base + i * 60000, 'vt', i % 3 == 0, 15000, i % 2 == 0, 'q', 2])
     log.append([base + 3600000, 'nsr', True, 6000, False, 's', 3])
     conf = [[base - 20 * 864e5, 'vt', 'svt'], [base - 10 * 864e5, 'vt', 'svt'], [base + 60000, 'vt', 'svt']]
-    return {'ui': {'look': 'pixel', 'lookV': 2, 'tour': 1}, 'stats': {'vt': {'n': 12, 'c': 4}, 'nsr': {'n': 1, 'c': 1}}, 'studied': {}, 'mx': {'log': log}, 'conf': conf,
+    return {'ui': {'look': 'pixel', 'lookV': 3, 'tour': 1}, 'stats': {'vt': {'n': 12, 'c': 4}, 'nsr': {'n': 1, 'c': 1}}, 'studied': {}, 'mx': {'log': log}, 'conf': conf,
             'srs': {'vt': {'b': 2, 'due': ms(T0) + 5 * 864e5}}}
 
 

@@ -7,7 +7,7 @@ U='http://127.0.0.1:%s/index.html'%port
 fails=[]
 def ck(c,msg):
     if not c:fails.append(msg)
-INIT="try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'%s',lookV:2,tour:1}}))}catch(e){}"
+INIT="try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'%s',lookV:3,tour:1}}))}catch(e){}"
 with sync_playwright() as p:
     b=p.chromium.launch()
     for look in ('pixel','classic','night'):
@@ -18,25 +18,25 @@ with sync_playwright() as p:
             pg.clock.install(time='2026-11-26T09:00:00')
             pg.goto(U);pg.wait_for_timeout(1200)
             tag='%s %dx%d'%(look,*vp)
-            # 1. wheel in the brand, the old trace hidden, 28 px, six pith lines and the segment
+            # 1. the paper-roll mark in the brand (15/12/2026), the old trace hidden, 30 px, roll, strip, pen and the red nib
             r=pg.evaluate("""(()=>{const b=document.querySelector('header.top .brand');const m=b&&b.querySelector('.sig-mark');if(!m)return null;
               const old=[...b.querySelectorAll('svg')].find(s=>!s.classList.contains('sig-mark'));const bb=m.getBoundingClientRect();
-              return {w:bb.width,h:bb.height,before:m.compareDocumentPosition(b.querySelector('b'))&4,pith:(m.querySelector('.pith path').getAttribute('d').match(/M/g)||[]).length,
+              return {w:bb.width,h:bb.height,before:m.compareDocumentPosition(b.querySelector('b'))&4,parts:['.mk-roll','.mk-strip','.mk-ink','.mk-pen'].every(q=>m.querySelector(q)),
                 seg:getComputedStyle(m.querySelector('.seg')).fill,old:old?getComputedStyle(old).display:'none'};})()""")
-            ck(r is not None,tag+': no wheel in the brand')
+            ck(r is not None,tag+': no mark in the brand')
             if r:
-                ck(abs(r['w']-28)<1 and abs(r['h']-28)<1,tag+': wheel size %r'%r)
-                ck(r['before']==4,tag+': wheel not left of "Sinus"')
-                ck(r['pith']==6,tag+': pith lines %d'%r['pith'])
-                ck(r['seg'] in('rgb(236, 59, 38)',),tag+': segment colour '+r['seg'])
+                ck(abs(r['w']-30)<1 and abs(r['h']-30)<1,tag+': mark size %r'%r)
+                ck(r['before']==4,tag+': mark not left of "Sinus"')
+                ck(r['parts'],tag+': roll, strip, ink or pen missing')
+                ck(r['seg'] in('rgb(236, 59, 38)',),tag+': nib colour '+r['seg'])
                 ck(r['old']=='none',tag+': old brand trace still shown')
             # sync spin: on while busy, still under nomotion
             pg.evaluate("document.dispatchEvent(new CustomEvent('sinus:sync-busy',{detail:{busy:true}}))")
-            an=pg.evaluate("getComputedStyle(document.querySelector('.brand .sig-spin')).animationName")
-            ck(an=='sig-spin',tag+': wheel does not turn while syncing ('+an+')')
+            an=pg.evaluate("getComputedStyle(document.querySelector('.brand .mk-pen')).animationName")
+            ck(an=='mk-pen',tag+': the pen does not write while syncing ('+an+')')
             pg.evaluate("document.documentElement.classList.add('nomotion')")
-            an=pg.evaluate("getComputedStyle(document.querySelector('.brand .sig-spin')).animationName")
-            ck(an=='none',tag+': wheel turns under motion-off')
+            an=pg.evaluate("getComputedStyle(document.querySelector('.brand .mk-pen')).animationName")
+            ck(an=='none',tag+': the pen moves under motion-off')
             pg.evaluate("document.documentElement.classList.remove('nomotion');document.dispatchEvent(new CustomEvent('sinus:sync-busy',{detail:{busy:false}}))")
             ck(not pg.evaluate("document.documentElement.classList.contains('sig-sync')"),tag+': spin did not stop after sync')
             # 2. pip on the active top tab (Deck) or bottom tab (phone)
@@ -80,14 +80,16 @@ with sync_playwright() as p:
     pg.evaluate("""(()=>{const ok=SINUS_SIG.quizKey();const b=document.querySelector('#qOpts [data-ans="'+ok+'"]');b.click();})()""")
     pg.wait_for_timeout(120)
     ck(pg.evaluate("document.documentElement.classList.contains('sig-beat')"),'no beat after a right answer')
-    an=pg.evaluate("getComputedStyle(document.querySelector('.brand .sig-seg')).animationName")
-    ck(an=='sig-beat','segment does not beat ('+an+')')
+    an=pg.evaluate("getComputedStyle(document.querySelector('.brand .mk-ink')).animationName")
+    ck(an=='mk-ink','the trace does not redraw on a right answer ('+an+')')
+    # a failed sync: a flat trace for a moment
+    pg.evaluate("SINUS_SIG.flat()");ck(pg.evaluate("getComputedStyle(document.querySelector('.brand .mk-flat')).opacity")=='1','no flat trace after a failed sync')
     ctx.close()
     # reduced motion: no beat, no spin
     ctx=b.new_context(viewport={'width':1280,'height':800},reduced_motion='reduce');ctx.add_init_script(INIT%'classic');pg=ctx.new_page()
     pg.goto(U);pg.wait_for_timeout(1000)
     pg.evaluate("document.dispatchEvent(new CustomEvent('sinus:sync-busy',{detail:{busy:true}}))")
-    ck(pg.evaluate("getComputedStyle(document.querySelector('.brand .sig-spin')).animationName")=='none','wheel turns under prefers-reduced-motion')
+    ck(pg.evaluate("getComputedStyle(document.querySelector('.brand .mk-pen')).animationName")=='none','the pen moves under prefers-reduced-motion')
     pg.evaluate("SINUS_SIG.beat()");ck(not pg.evaluate("document.documentElement.classList.contains('sig-beat')"),'beat under prefers-reduced-motion')
     ctx.close();b.close()
 for f in fails:print('FAIL',f)

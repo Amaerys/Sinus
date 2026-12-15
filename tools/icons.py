@@ -1,33 +1,44 @@
 #!/usr/bin/env python3
-"""Draws Sinus's icons (lane 1, 26/11/2026; claude/signature.md): the family segment wheel with Sinus's ECG-red segment
-and its QRS trace, on Sinus's own tile (deep oxblood, a cardiology dark). Writes static/icons/icon.svg, maskable.svg and
-the PNGs (128, 192, 256, 512, maskable-512, apple-touch-180, favicon-32) by rendering the SVG in Playwright's Chromium.
-Run: python3 tools/icons.py"""
+"""Draws Sinus's icons. Since 15/12/2026 the logo is the owner's pick from the logo rounds (E2, natural roll):
+a roll of ECG paper, the strip feeding out to the right and an orange stylus inking one beat, on a paper-pink tile.
+Writes static/icons/icon.svg, maskable.svg and the PNGs (128, 192, 256, 512, maskable-512, apple-touch-180, favicon-32)
+by rendering the SVG in Playwright's Chromium. Run: python3 tools/icons.py"""
 import os
 from playwright.sync_api import sync_playwright
 D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','static','icons')
-TILE=('#3a1219','#1c070b')  # oxblood, top-left to bottom-right
-QRS='M17.4 23.4H20.2L21.6 17.2L23.4 29.4L24.8 23.4H30.6'
-def wheel(cx,cy,r,small=False):
-    s=r/14.5  # the 32-unit mark has its rind at r=14.5
-    return (f'<g transform="translate({cx-16*s:.2f} {cy-16*s:.2f}) scale({s:.4f})">'
-      '<circle cx="16" cy="16" r="14.5" fill="#ff7a1a"/><circle cx="16" cy="16" r="11.5" fill="#ffd9b8"/>'
-      '<path d="M16 16L25.96 21.75A11.5 11.5 0 0 1 16 27.5Z" fill="#ec3b26"/>'
-      '<path d="M16 16V4.5M16 16L25.96 10.25M16 16L25.96 21.75M16 16V27.5M16 16L6.04 21.75M16 16L6.04 10.25" stroke="#ff7a1a" stroke-width="1.4" stroke-linecap="round" fill="none"/>'
-      '<circle cx="16" cy="16" r="1.9" fill="#e0600a"/>'
-      +(f'<path d="M17.2 24.2H19.6L21.9 16.4L24.6 30.2L26.2 24.2H30.8" fill="none" stroke="#fff4ec" stroke-width="2.3" stroke-linejoin="miter" stroke-linecap="butt"/></g>' if small else
-      f'<path d="{QRS}" fill="none" stroke="#fff4ec" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'
-      f'<path d="{QRS}" fill="none" stroke="#ec3b26" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round"/></g>'))
-def svg(rx,r,cx=246,cy=256,small=False):
+INK,PAPER,GRID,TILE,PEN,NIB,CORE='#1d1416','#ffe3d8','#e8705a','#fff3ee','#ff7a1a','#ec3b26','#c99a6b'
+
+def mark(detail):
+    """the mark in a 100-unit box; detail 2 = full (grid, roll layers), 1 = medium, 0 = favicon"""
+    sw=[7,5,4][detail]
+    g=('' if detail==0 else
+       f'<path d="M26 59H92M26 70H92M37 48V82M48 48V82M59 48V82M70 48V82M81 48V82" stroke="{GRID}" stroke-width="{[0,1.6,1][detail]}" fill="none" opacity=".8"/>')
+    beat='M30 70H40L44 73L49 51L55 78L59 70H64' if detail else 'M30 72H42L49 52L56 78L62 70'
+    layers=('' if detail==0 else
+       f'<ellipse cx="23" cy="65" rx="8.8" ry="13.6" fill="none" stroke="{GRID}" stroke-width="{[0,2,1.4][detail]}"/>'
+       +(f'<ellipse cx="23" cy="65" rx="11" ry="16.8" fill="none" stroke="{GRID}" stroke-width="1"/>' if detail==2 else ''))
+    return (f'<rect x="26" y="48" width="66" height="34" fill="{PAPER}" stroke="{INK}" stroke-width="{sw}"/>{g}'
+      f'<path d="{beat}" fill="none" stroke="{INK}" stroke-width="{sw+1}" stroke-linecap="round" stroke-linejoin="round"/>'
+      f'<path d="M86 12L64 66" stroke="{INK}" stroke-width="{sw*2}" stroke-linecap="round"/>'
+      f'<path d="M86 12L64 66" stroke="{PEN}" stroke-width="{sw}" stroke-linecap="round"/>'
+      +(f'<circle cx="63.4" cy="68.6" r="3.6" fill="{NIB}" stroke="{INK}" stroke-width="1.8"/>' if detail else '')+
+      f'<ellipse cx="23" cy="65" rx="13" ry="20" fill="{PAPER}" stroke="{INK}" stroke-width="{sw}"/>{layers}'
+      f'<ellipse cx="23" cy="65" rx="4.8" ry="7.4" fill="{CORE}" stroke="{INK}" stroke-width="{max(2,sw-2)}"/>'
+      +(f'<ellipse cx="23" cy="65" rx="2.2" ry="3.4" fill="{INK}"/>' if detail else ''))
+
+def svg(rx,scale=1.0,detail=2):
+    """a 512 tile; the 100-unit mark scaled into it (scale 1 = fills the tile with a small margin)"""
+    s=5.12*0.9*scale;off=(512-100*s)/2
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">'
-      f'<defs><linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{TILE[0]}"/><stop offset="1" stop-color="{TILE[1]}"/></linearGradient></defs>'
-      f'<rect width="512" height="512" rx="{rx}" fill="url(#t)"/>'+wheel(cx,cy,r,small)+'</svg>\n')
-ANY=svg(112,184)          # rounded tile, the wheel large
-FULL=svg(0,184)           # square tile for iOS, which rounds it itself
-MASK=svg(0,142,250,256)   # trace and rind inside the 40 % safe circle
-SMALL=svg(96,200,238,256,True) # favicon: a little bigger, the trace one bold pale line, so it reads at 32 px
+      f'<rect width="512" height="512" rx="{rx}" fill="{TILE}"/>'
+      f'<g transform="translate({off-2:.2f} {off-1:.2f}) scale({s:.4f})">{mark(detail)}</g></svg>\n')
+ANY=svg(112)                 # rounded tile
+FULL=svg(0)                  # square tile for iOS, which rounds it itself
+MASK=svg(0,0.78)             # everything inside the 80 % safe circle
+MED=svg(104,1.04,1)          # 128 px: no fine roll layers
+SMALL=svg(96,1.1,0)          # favicon: bold, no grid
 open(os.path.join(D,'icon.svg'),'w').write(ANY);open(os.path.join(D,'maskable.svg'),'w').write(MASK)
-jobs=[('icon-128.png',128,ANY),('icon-192.png',192,ANY),('icon-256.png',256,ANY),('icon-512.png',512,ANY),
+jobs=[('icon-128.png',128,MED),('icon-192.png',192,ANY),('icon-256.png',256,ANY),('icon-512.png',512,ANY),
       ('maskable-512.png',512,MASK),('apple-touch-180.png',180,FULL),('favicon-32.png',32,SMALL)]
 with sync_playwright() as p:
     b=p.chromium.launch();pg=b.new_page()

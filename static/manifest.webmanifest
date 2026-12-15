@@ -2,7 +2,7 @@
  "id": "/sinus-app",
  "name": "Sinus — ECG trainer",
  "short_name": "Sinus",
- "description": "Learn to read ECGs: animated physiology, 124 patterns, 1,000+ real ECGs, a 12-week plan.",
+ "description": "Learn to read ECGs on real recordings, from the physiology to the ER.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
@@ -11,7 +11,7 @@
   "fullscreen"
  ],
  "orientation": "any",
- "background_color": "#1c070b",
+ "background_color": "#fff3ee",
  "theme_color": "#e8620c",
  "categories": [
   "education",

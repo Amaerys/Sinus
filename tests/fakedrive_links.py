@@ -138,7 +138,7 @@ def seed_signin(ctx, scope=FULL, extra_state=None, profile=None):
     """localStorage: a Drive sync config with a live token (no GIS needed) and an optional progress state."""
     cfg = {'kind': 'drive', 'client': '753489712404-test.apps.googleusercontent.com', 'dev': 'dtest0001', 'gtok': 'tok-seed', 'gexp': 4102444800000}
     if scope is not None: cfg['gscope'] = 'https://www.googleapis.com/auth/drive.appdata ' + scope
-    st = {'ui': {'look': 'pixel', 'lookV': 2, 'tour': 1}}
+    st = {'ui': {'look': 'pixel', 'lookV': 3, 'tour': 1}}
     if extra_state: st.update(extra_state)
     ctx.add_init_script("try{if(!sessionStorage.getItem('__seeded')){sessionStorage.setItem('__seeded','1');localStorage.setItem('sinus_sync',%s);localStorage.setItem('sinus-ecg-v1',%s);}}catch(e){}" % (json.dumps(json.dumps(cfg)), json.dumps(json.dumps(st))))
 

@@ -46,7 +46,7 @@ def stats(name,items):
         for it in flag[:3]:print('    e.g. %s: right=%r | wrong=%r'%(it['q'],it['opts'][it['ok']],[x for j,x in enumerate(it['opts']) if j!=it['ok']][:3]))
 with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(viewport={'width':1280,'height':800})
-    ctx.add_init_script("try{localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'pixel',lookV:2,tour:1}}))}catch(e){}")
+    ctx.add_init_script("try{localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'pixel',lookV:3,tour:1}}))}catch(e){}")
     pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
     pg.goto(U);pg.wait_for_timeout(1500)
     items=[]

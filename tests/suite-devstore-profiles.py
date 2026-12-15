@@ -62,7 +62,7 @@ with sync_playwright() as p:
     C.ok(not errs,'no page errors: %r'%errs[:3]);ctx.close()
     # the card on phone, Pixel / Classic / Night, without sideways scroll
     for vp,look in (((390,844),'pixel'),((1280,800),'classic'),((2560,1440),'night')):
-        cx=b.new_context(viewport={'width':vp[0],'height':vp[1]});cx.add_init_script("try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'%s',lookV:2,tour:1}}))}catch(e){}"%look)
+        cx=b.new_context(viewport={'width':vp[0],'height':vp[1]});cx.add_init_script("try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'%s',lookV:3,tour:1}}))}catch(e){}"%look)
         q=cx.new_page();q.goto(U);ready(q);q.evaluate("()=>SINUS_DEVSTORE.t.settings()");q.wait_for_selector('#dsCard');q.wait_for_timeout(300)
         t=q.inner_text('#dsCard');C.ok('undefined' not in t and 'NaN' not in t,'%s %s: card text clean'%(look,vp))
         w=q.evaluate("()=>{const e=document.getElementById('dsCard');return [e.scrollWidth,e.clientWidth,document.documentElement.scrollWidth]}")

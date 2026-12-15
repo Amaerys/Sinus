@@ -16,7 +16,7 @@ with sync_playwright() as p:
     b=p.chromium.launch();pages={}
     for name,route in (('home','learn'),('lesson','lesson-nsr')):
         ctx=b.new_context(viewport={'width':1280,'height':800})
-        ctx.add_init_script("try{localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'pixel',lookV:2,tour:1}}))}catch(e){}")
+        ctx.add_init_script("try{localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'pixel',lookV:3,tour:1}}))}catch(e){}")
         ctx.add_init_script(COUNT)
         if OFF:ctx.add_init_script('window.__CPERF_OFF=1')
         pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e,errs=errs:errs.append(str(e)[:200]))

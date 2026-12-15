@@ -62,7 +62,7 @@ def until(pg,js,ms=10000):
     return False
 with sync_playwright() as p:
     b=p.chromium.launch();ctx=b.new_context(viewport={'width':1280,'height':800})
-    ctx.add_init_script("try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'pixel',lookV:2,tour:1}}))}catch(e){}")
+    ctx.add_init_script("try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'pixel',lookV:3,tour:1}}))}catch(e){}")
     pg=ctx.new_page();errs=[];pg.on('pageerror',lambda e:errs.append(str(e)[:200]+' @'+(pg.url[-30:])+' '+str(getattr(e,'stack','') or '')[:300]))
     loads=[0];pg.on('load',lambda *a:loads.__setitem__(0,loads[0]+1))
     # 1. first visit

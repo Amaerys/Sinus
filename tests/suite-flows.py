@@ -20,7 +20,7 @@ def ok(c,m):
     print(('ok   ' if c else 'FAIL ')+cur[0]+': '+m)
     if not c:fails.append(cur[0]+': '+m)
     return c
-SEED="try{if(!localStorage.getItem('%s'))localStorage.setItem('%s',JSON.stringify({ui:{look:'pixel',lookV:2,tour:1}}))}catch(e){}"%(KEY,KEY)
+SEED="try{if(!localStorage.getItem('%s'))localStorage.setItem('%s',JSON.stringify({ui:{look:'pixel',lookV:3,tour:1}}))}catch(e){}"%(KEY,KEY)
 def ctx_new(b,seed=True,vp=(1280,800)):
     c=b.new_context(viewport={'width':vp[0],'height':vp[1]},timezone_id='Asia/Riyadh',service_workers='block')
     if seed:c.add_init_script(SEED)

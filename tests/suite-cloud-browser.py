@@ -19,7 +19,7 @@ klog = [[T0 + i * 61000, 'k' + str(i % 9), i % 2] for i in range(200)]
 S0 = {'v': 2, 'xp': 0, 'best': 0, 'streak': 0, 'studied': {'af': 1}, 'meas': {'n': 0, 'c': 0},
       'stats': {k: {'n': 5 + i, 'c': 2} for i, k in enumerate(['af', 'vt', 'svt', 'wpw', 'lbbb', 'rbbb', 'chb', 'pe'])},
       'mx': {'start': '2026-09-01', 'log': log, 'klog': klog, 'done': {}, 'bench': [], 'shift': [], 'teach': {}, 'rseen': [], 'sess': []},
-      'ui': {'look': 'pixel', 'lookV': 2, 'tour': 1}}
+      'ui': {'look': 'pixel', 'lookV': 3, 'tour': 1}}
 INIT = open(os.path.join(H, 'fake-drive.js')).read() + """
 ;(function(){window.__drive=createFakeDrive();const f0=window.fetch.bind(window);
  window.fetch=(u,o)=>{const s=String(u&&u.url||u);if(/^https:\\/\\/www\\.googleapis\\.com\\//.test(s))return window.__drive.fetch(s,o);if(/accounts\\.google\\.com|oauth2\\.googleapis/.test(s))return Promise.resolve(new Response('{}'));return f0(u,o);};

@@ -18,7 +18,7 @@ def mk(b, vp=(390, 844), scope='https://www.googleapis.com/auth/drive', signin=T
     ctx = b.new_context(viewport={'width': vp[0], 'height': vp[1]}, timezone_id='Asia/Riyadh', has_touch=vp[0] < 500, is_mobile=vp[0] < 500)
     fd = FakeDrive(); fd.install(ctx)
     if signin: seed_signin(ctx, scope=scope)
-    else: ctx.add_init_script("try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'pixel',lookV:2,tour:1}}))}catch(e){}")
+    else: ctx.add_init_script("try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'pixel',lookV:3,tour:1}}))}catch(e){}")
     pg = ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.clock.install(time=NOW)
     return ctx, pg, fd, errs
 

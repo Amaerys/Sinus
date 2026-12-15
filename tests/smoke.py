@@ -1,5 +1,5 @@
 """Smoke gate: every view, every concept page and a sample of lessons, on phone 390, Deck 1280x800 and 2560 desktop,
-in pixel / classic / night. Fails on pageerror, console error from our own code, horizontal overflow, or 'undefined'/'NaN'
+in paper (light and dark) / night / classic. Fails on pageerror, console error from our own code, horizontal overflow, or 'undefined'/'NaN'
 shown on screen. Usage: python3 tests/smoke.py <port> [quick]"""
 import sys,json,re
 from playwright.sync_api import sync_playwright
@@ -9,11 +9,12 @@ BAD=re.compile(r'\bundefined\b|\bNaN\b|\[object Object\]')
 fails=[]
 with sync_playwright() as p:
     b=p.chromium.launch()
-    combos=[((390,844),True,'pixel'),((1280,800),False,'classic'),((2560,1440),False,'night')]
+    combos=[((390,844),True,'paper'),((1280,800),False,'paper:dark'),((2560,1440),False,'night'),((1280,800),False,'classic')]
     if quick:combos=combos[:2]
     for vp,mob,look in combos:
         ctx=b.new_context(viewport={'width':vp[0],'height':vp[1]},has_touch=mob,is_mobile=mob)
-        ctx.add_init_script("try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'%s',lookV:2,tour:1}}))}catch(e){}"%look)
+        lk,_,pm=look.partition(':')
+        ctx.add_init_script("try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'%s',paperMode:'%s',lookV:3,tour:1}}))}catch(e){}"%(lk,pm or 'light'))
         pg=ctx.new_page();errs=[]
         pg.on('pageerror',lambda e:errs.append('pageerror '+str(e)[:200]))
         pg.goto(U);pg.wait_for_timeout(1500)
