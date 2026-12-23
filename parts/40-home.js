@@ -52,7 +52,7 @@ function h2_readiness(){let A=[];try{A=READY.areas();}catch(e){}const lit=A.filt
 function h2_baseRings(){const X=h2_X();const min=X.uiMin();const aim=X.N[min]||8;const rt=h2_n(X.readToday());let sf={score:null,seen:0,caught:0};try{sf=READY.safety();}catch(e){}const rd=h2_readiness();
   return [
     {id:'today',label:'ECGs today',value:Math.min(100,Math.round(rt/aim*100)),text:String(rt),sub:'of '+aim+' aim',open:h2_todaySheet},
-    {id:'safety',label:'Can’t-miss',value:sf.score,text:sf.score!=null?sf.score+'%':'–',sub:sf.score!=null?sf.caught+' of '+sf.seen+' caught':'3 reads to score',open:()=>h2_detail('Can’t-miss safety',X.safeCard())},
+    {id:'safety',label:'Can’t-miss',value:sf.score,text:sf.score!=null?sf.score+'%':'–',sub:sf.ready?'ready':sf.score!=null?sf.caught+' of '+sf.seen+' caught':'3 reads to score',open:()=>h2_detail('Can’t-miss safety',X.safeCard())},
     {id:'ready',label:'Readiness',value:rd.value,text:rd.value!=null?String(rd.value):'–',sub:rd.value!=null?rd.lit+' of '+rd.total+' areas scored':'not scored yet',open:()=>h2_detail('Readiness and weak spots',X.readyCard()+'<hr class="h2-hr">'+X.mapCard())}];}
 function h2_rings(){const out=h2_baseRings();h2_ringFns.forEach(f=>{try{const r=f();if(r&&r.label)out.push(r);}catch(e){}});return out;}
 function h2_ringSvg(v){const p=v==null?0:Math.max(0,Math.min(100,h2_n(v)));
@@ -108,7 +108,7 @@ function h2_startItems(){const X=h2_X();const min=X.uiMin();const it=[];const M=
   else it.push({icon:'✎',label:'20-ECG exam',hint:'8 can’t-miss + 12 mixed',run:()=>{h2_scope('all');setTimeout(()=>{const b=$('qExam');if(b&&!b.hidden)b.click();},60);}});
   it.push({icon:'▤',label:'Reading room',hint:'High-volume real ECGs',run:()=>go('room')});
   if(CON.ecgday)it.push({icon:'☀',label:'Case of the day',hint:h2_dayDone()?'Read today ✓':'A real ECG, chosen for today',run:()=>go('concept','ecgday')});
-  try{const nx=PATS.find(p=>!S.studied[p.id]);if(nx)it.push({icon:'§',label:'Next lesson: '+nx.name,hint:(MODS.find(m=>m.id===nx.mod)||{}).name||'Continue',run:()=>go('lesson',nx.id)});}catch(e){}
+  try{const nx=cuNextLesson();if(nx)it.push({icon:'§',label:'Next lesson: '+nx.name,hint:(MODS.find(m=>m.id===nx.mod)||{}).name||'Continue',run:()=>go('lesson',nx.id)});}catch(e){}
   try{if(S.mx&&S.mx.start)it.push({icon:'▦',label:'12-week plan session',hint:'Today’s session in the programme',run:()=>{go('plan');try{mxStart('session');}catch(e){}}});}catch(e){}
   if(CON.photos)it.push({icon:'◫',label:'My ECGs: add a photo',hint:'Photograph a paper ECG and tag it',run:()=>go('concept','photos')});
   if(CON.serial)it.push({icon:'⇄',label:'Serial ECGs',hint:'Old against new, side by side',run:()=>go('concept','serial')});
@@ -121,7 +121,7 @@ function h2_moreMenu(){const X=h2_X();
     {icon:'⌂',label:'Show the classic Home',hint:'Hero, modules, big ideas and every training mode',run:()=>{X.classic();const x=document.querySelector('#v-learn .hero');if(x)x.scrollIntoView({block:'start'});toast('Classic Home shown. Tap Home again for the calm Home.');}},
     {icon:'◔',label:'How the rings are worked out',hint:'Aim, safety and readiness explained',run:h2_howSheet}]);}
 function h2_howSheet(){h2_detail('How the rings are worked out','<div class="h2-tdy"><p><b>ECGs today</b> counts every answer since midnight against the size of the mix for the minutes you chose (10 min: 8, 25 min: 18, 40 min: 30).</p>'+
-  '<p><b>Can’t-miss</b> is the share of your last 50 act-now ECGs (STEMI and equivalents, VT/VF, high-grade block, hyperkalaemia and more) that you named correctly. It needs 3 reads.</p>'+
+  '<p><b>Can’t-miss</b> is the share of your last 124 act-now ECGs (STEMI and equivalents, VT/VF, high-grade block, hyperkalaemia and more) that you named correctly when you read them cold: in the quiz, the mix, exams, ER cases and the reading room, first answer of the day for each pattern. Drills on one named pattern, duels and games do not count. Open the ring for what that proves, your false alarms on normal ECGs, and what “ready” takes.</p>'+
   '<p><b>Readiness</b> is the average of the six skill-area scores; an area not yet scored counts as 0. Each area score is recent accuracy (an answer counts half after 3 weeks) × coverage of the area.</p></div>');}
 
 /* ---- render ---- */

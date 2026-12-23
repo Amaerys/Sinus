@@ -20,11 +20,11 @@ function ln_vis(id){const v=$(id);return !!(v&&!v.hidden);}
 function ln_qSetup(){const p=Q.cur;if(!p)return;LN_Q.cur=p.id;let f=ln_fmt(p.id);
   if(f===1&&!ln_fmtFeature(p))f=0;if(f===2)ln_fmtTyped(p);LN_Q.fmt=f;
   const tag=document.createElement('p');tag.id='lnFmt';tag.className='note ln-ftag';
-  tag.innerHTML='<b>'+(f===1?'Which finding on this ECG clinches the diagnosis?':f===2?'Type the diagnosis.':'Name the diagnosis.')+'</b> <span class="muted">Format for this pattern: '+LN_FMT.map((x,i)=>i===f?'<b>'+x+'</b>':x).join(' → ')+' (3 right in a row moves you on)</span>';
+  tag.innerHTML='<b>'+(f===1?'Which finding on this ECG clinches the diagnosis?':f===2?'Type the diagnosis.':'Name the diagnosis.')+'</b>';
   $('qOpts').before(tag);
   let rung=1;try{rung=LAD.get(LAD.area(p.id));}catch(e){}
-  const rate=LN_TEST.famRate!=null?LN_TEST.famRate:1/3;
-  if(rung>=2&&ln_family(p.id)&&Math.random()<rate)ln_famAsk(p);}
+  /* the family question gave way to "How urgent?" (parts/86-engine.js); the test hook can still ask it */
+  if(LN_TEST.famRate!=null&&rung>=2&&ln_family(p.id)&&Math.random()<LN_TEST.famRate)ln_famAsk(p);else try{cf_arm();}catch(e){}}
 /* key feature: each option is one look-for line; a wrong one belongs to the look-alike it comes from (answer = that pattern) */
 function ln_fmtFeature(p){const ids=(Q.opts||[]).filter(x=>PAT[x]);if(ids.length<3)return false;let T=null;try{T=qz_truth(p.id,ln_qv().data());}catch(e){}
   const own=new Set((p.look||[]).map(s=>String(s).trim().toLowerCase()));const used=new Set();const rows=[];
@@ -50,7 +50,7 @@ function ln_fmtTyped(p){const o=$('qOpts');
   o.querySelector('[data-ln-mc]').addEventListener('click',()=>{if(Q.answered)return;LN_Q.gaveUp=true;LN_Q.fmt=0;
     o.innerHTML=(Q.opts||[]).map((id,i)=>'<button class="opt" data-ans="'+id+'"><kbd>'+(i+1)+'</kbd><span>'+esc(PAT[id].name)+'</span></button>').join('');
     const t=$('lnFmt');if(t)t.querySelector('b').textContent='Name the diagnosis (choices shown: this counts as a step back).';});
-  setTimeout(()=>{try{if(!LN_Q.fam||!LN_Q.fam.pending)inp.focus({preventScroll:true});}catch(e){}},30);}
+  setTimeout(()=>{try{if((!LN_Q.fam||!LN_Q.fam.pending)&&!CF.on)inp.focus({preventScroll:true});}catch(e){}},30);}
 
 /* ---- "Which family?" ---- */
 function ln_famAsk(p){const fam=ln_family(p.id);LN_Q.fam={pending:true,id:p.id,fam,t0:Date.now()};
@@ -90,10 +90,11 @@ function ln_afterAnswer(p,ok,fmt,mv){const box=$('qFb')&&$('qFb').querySelector(
 
 /* ---- mastery re-check page ---- */
 const LN_RC={host:null,run:null,v:null,round:false,seen:''};
-function ln_rcItems(id){const p=PAT[id];const la=[];const near=ln_nearest(id);if(near&&qok(near))la.push(near);
+/* the first ECG of the pattern is a real recording when the library has one */
+function ln_rcItems(id){const p=PAT[id];let real=null;try{real=LAD.realFor(id);}catch(e){}const la=[];const near=ln_nearest(id);if(near&&qok(near))la.push(near);
   (p.cx||[]).forEach(x=>{if(la.length<2&&qok(x)&&!la.includes(x)&&x!==id)la.push(x);});
-  return shuffle([id,id].concat(la)).map(x=>({id:x,s:Math.floor(Math.random()*1e6)}));}
-function ln_rcOpts(it,target,D){let o=[];try{o=qzOpts(it.id,{D});}catch(e){o=[it.id];}if(!o.includes(it.id))o[0]=it.id;
+  const it=shuffle([id,id].concat(la)).map(x=>({id:x,s:Math.floor(Math.random()*1e6)}));if(real){const k=it.find(x=>x.id===id);k.o=real;}return it;}
+function ln_rcOpts(it,target,D){let o=[];try{o=qzOpts(it.id,{D,exclude:it.o?it.o.pats:[]});}catch(e){o=[it.id];}if(!o.includes(it.id))o[0]=it.id;if(!target)return shuffle(o);
   if(!o.includes(target)){const i=o.findIndex(x=>x!==it.id);if(i>=0)o[i]=target;else o.push(target);}
   [...(PAT[target].cx||[])].forEach(x=>{if(o.length<4&&qok(x)&&!o.includes(x))o.push(x);});return shuffle(o.slice(0,4));}
 function ln_openCheck(id){if(id&&PAT[id]&&ln_dueChecks().includes(id)){LN_RC.run={id,items:ln_rcItems(id),i:0,res:[]};}go('concept','recheck');}
@@ -101,9 +102,9 @@ function ln_rcRender(){const host=LN_RC.host;if(!host||!host.isConnected)return;
   if(LN_RC.run){ln_rcShow();return;}
   const due=ln_dueChecks();const M=ln_mS();
   const mast=Object.keys(M).filter(id=>PAT[id]&&M[id].st==='m'&&!due.includes(id)).sort((a,b)=>ln_due(M[a])-ln_due(M[b]));
-  const c=card(host,'<div class="eyebrow">Mastery re-checks</div>'+(due.length?'<h2 class="ch">'+due.length+' due</h2><p class="note">Each one is '+'3 or 4 ECGs of the pattern and its look-alikes, with no hints and no feedback until the end. Pass: every ECG of the pattern named, at most one look-alike missed. A miss, or a re-check left more than '+LN_GRACE+' days, takes it back to solid.</p>'+
-    '<ul class="ln-rclist">'+due.map(id=>{const m=M[id];const last=ln_due(m)+LN_GRACE*DAY;return '<li><span><b>'+esc(PAT[id].name)+'</b><small>day '+LN_OFF[m.step||0]+' check · due '+ln_dmy(ln_due(m))+' · keep it by '+ln_dmy(last)+'</small></span><button class="btn" data-ln-rc="'+id+'">Start</button></li>';}).join('')+'</ul>':
-    '<h2 class="ch">Nothing due</h2><p class="note">A pattern is mastered after 85% or more over at least 15 answers on 3 or more days. It then comes back here for a short re-check at 7, 14, 30, 60 and 120 days.</p>')+
+  const c=card(host,'<div class="eyebrow">Mastery re-checks</div>'+(due.length?'<h2 class="ch">'+due.length+' due</h2><p class="note">The names stay hidden so the check is fair. Each one is '+'3 or 4 ECGs of the pattern and its look-alikes, with no hints and no feedback until the end. Pass: every ECG of the pattern named, at most one look-alike missed. A miss, or a re-check left more than '+LN_GRACE+' days, takes it back to solid.</p>'+
+    '<ul class="ln-rclist">'+due.map((id,i)=>{const m=M[id];const last=ln_due(m)+LN_GRACE*DAY;return '<li><span><b>Pattern '+(i+1)+'</b><small>day '+LN_OFF[m.step||0]+' check · due '+ln_dmy(ln_due(m))+' · keep it by '+ln_dmy(last)+'</small></span><button class="btn" data-ln-rc="'+id+'">Start</button></li>';}).join('')+'</ul>':
+    '<h2 class="ch">Nothing due</h2><p class="note">A pattern is mastered after 85% or more over at least '+LN_RULE.n+' answers on 3 or more days, the last three right. It then comes back here for a short re-check at 7, 14, 30, 60 and 120 days.</p>')+
     (mast.length?'<h3 class="d17-h">Mastered, next re-check</h3><ul class="ln-rclist sm">'+mast.slice(0,40).map(id=>'<li><span>'+esc(PAT[id].name)+'</span><small class="mono">'+ln_dmy(ln_due(M[id]))+'</small></li>').join('')+'</ul>':'')+
     (LN_RC.round?ln_rcRoundBtns():''));
   c.addEventListener('click',e=>{const b=e.target.closest('[data-ln-rc]');if(b){LN_RC.run={id:b.dataset.lnRc,items:ln_rcItems(b.dataset.lnRc),i:0,res:[]};ln_rcShow();}});}
@@ -112,23 +113,24 @@ function ln_rcRoundBtns(){let nd=0;try{ln_noRc=true;nd=dueIds().filter(qok).leng
 document.addEventListener('click',e=>{if(e.target.closest('[data-ln-rcq]')){Q.scope='due';Q.only=null;Q.exam=null;Q.cur=null;go('quiz');}
   else if(e.target.closest('[data-ln-rcnext]')){try{ROUND.next();}catch(err){go('concept','round');}}});
 function ln_rcShow(){const host=LN_RC.host,R=LN_RC.run;if(!host||!R)return;if(R.i>=R.items.length){ln_rcEnd();return;}
-  const it=R.items[R.i];const D=synth(makeParams(PAT[it.id],it.s));if(!it.opts)it.opts=ln_rcOpts(it,R.id,D);
-  host.innerHTML='';const c=card(host,'<div class="ln-rchead"><span class="eyebrow">Re-check · '+esc(PAT[R.id].name)+'</span><span class="mono muted">ECG '+(R.i+1)+' of '+R.items.length+'</span><button class="tool sm" data-ln-rcstop>Stop</button></div>'+
+  const it=R.items[R.i];if(it.o&&!it.D){host.innerHTML='<p class="note">Loading…</p>';decodeReal(it.o).then(D=>{it.D=D;}).catch(()=>{it.o=null;}).then(()=>{if(LN_RC.run===R&&R.items[R.i]===it&&host.isConnected)ln_rcShow();});return;}
+  const D=it.D||synth(makeParams(PAT[it.id],it.s));if(!it.opts)it.opts=ln_rcOpts(it,null,D);
+  host.innerHTML='';const c=card(host,'<div class="ln-rchead"><span class="eyebrow">Mastery re-check</span><span class="mono muted">ECG '+(R.i+1)+' of '+R.items.length+'</span><button class="tool sm" data-ln-rcstop>Stop</button></div>'+
     '<div class="ln-rcv"></div><p class="note">What is the diagnosis? <span class="muted">(keys 1–4 · no hints)</span></p><div class="opts ln-rcopts">'+it.opts.map((x,i)=>'<button class="opt" data-ln-rca="'+x+'"><kbd>'+(i+1)+'</kbd><span>'+esc(qname(x))+'</span></button>').join('')+'</div>','ln-rc');
   LN_RC.v=Viewer(c.querySelector('.ln-rcv'),{noNew:true,noFocus:true});LN_RC.v.set(D,[],'Re-check ECG');it.t0=Date.now();
   c.addEventListener('click',e=>{const a=e.target.closest('[data-ln-rca]');if(a&&!a.disabled){ln_rcAnswer(a.dataset.lnRca);return;}
     const s=e.target.closest('[data-ln-rcstop]');if(s){if(!s.dataset.sure){s.dataset.sure=1;s.textContent='Tap again: stop (it stays due)';return;}LN_RC.run=null;ln_rcRender();}});}
-function ln_rcAnswer(a){const R=LN_RC.run;if(!R)return;const it=R.items[R.i];if(!it||it.done)return;it.done=1;const ok=a===it.id;R.res.push({id:it.id,a,ok});
-  try{record(PAT[it.id],ok,'k',Date.now()-(it.t0||Date.now()));if(!ok){S.conf=Array.isArray(S.conf)?S.conf:[];S.conf.push([Date.now(),it.id,a]);}}catch(e){}
+function ln_rcAnswer(a){const R=LN_RC.run;if(!R)return;const it=R.items[R.i];if(!it||it.done)return;it.done=1;const ok=a===it.id||!!(it.o&&it.o.pats.includes(a));R.res.push({id:it.id,a,ok});
+  try{record(PAT[it.id],ok,'k',Date.now()-(it.t0||Date.now()),a,!!it.o);if(!ok){S.conf=Array.isArray(S.conf)?S.conf:[];S.conf.push([Date.now(),it.id,a]);}}catch(e){}
   R.i++;try{save();}catch(e){}setTimeout(ln_rcShow,160);}
 function ln_rcPass(R){const tgt=R.res.filter(x=>x.id===R.id),oth=R.res.filter(x=>x.id!==R.id);return tgt.length>0&&tgt.every(x=>x.ok)&&oth.filter(x=>!x.ok).length<=1;}
 function ln_rcEnd(){const R=LN_RC.run;LN_RC.run=null;const host=LN_RC.host;const pass=ln_rcPass(R);ln_checkDone(R.id,pass);
   try{if(LN_RC.round&&window.ROUND&&ROUND.bump)ROUND.bump('due',1);}catch(e){}
   const m=ln_mS()[R.id];const next=ln_dueChecks().filter(x=>x!==R.id);
   host.innerHTML='';const c=card(host,'<div class="ln-rcres '+(pass?'ok':'no')+'"><div class="eyebrow">Re-check · '+esc(PAT[R.id].name)+' · '+ln_dmy(Date.now())+'</div><h2 class="ch">'+(pass?'Kept: still mastered':'Back to solid')+'</h2>'+
-    '<p>'+R.res.filter(x=>x.ok).length+' of '+R.res.length+' right. '+(pass?'Next re-check '+ln_dmy(ln_due(m))+'.':'It becomes mastered again after 85% over 15 answers on 3 days from today.')+'</p>'+
+    '<p>'+R.res.filter(x=>x.ok).length+' of '+R.res.length+' right. '+(pass?'Next re-check '+ln_dmy(ln_due(m))+'.':'It becomes mastered again after 85% over '+LN_RULE.n+' answers on 3 days from today.')+'</p>'+
     '<ol class="exres">'+R.res.map(x=>'<li class="'+(x.ok?'ok':'no')+'"><span>'+esc(PAT[x.id].name)+(x.ok?'':' <small>(you said '+esc(PAT[x.a]?PAT[x.a].name:x.a)+')</small>')+'</span></li>').join('')+'</ol>'+
-    '<div class="btnrow">'+(next.length?'<button class="btn" data-ln-rc2="'+next[0]+'">Next re-check: '+esc(PAT[next[0]].name)+'</button>':'')+'<button class="btn ghost" data-ln-rcl>All re-checks</button><button class="tool" data-ln-les="'+R.id+'">Lesson</button></div>'+(LN_RC.round&&!next.length?ln_rcRoundBtns():'')+'</div>');
+    '<div class="btnrow">'+(next.length?'<button class="btn" data-ln-rc2="'+next[0]+'">Next re-check</button>':'')+'<button class="btn ghost" data-ln-rcl>All re-checks</button><button class="tool" data-ln-les="'+R.id+'">Lesson</button></div>'+(LN_RC.round&&!next.length?ln_rcRoundBtns():'')+'</div>');
   c.addEventListener('click',e=>{const b=e.target.closest('[data-ln-rc2]');if(b){LN_RC.run={id:b.dataset.lnRc2,items:ln_rcItems(b.dataset.lnRc2),i:0,res:[]};ln_rcShow();return;}
     if(e.target.closest('[data-ln-rcl]'))ln_rcRender();const l=e.target.closest('[data-ln-les]');if(l)go('lesson',l.dataset.lnLes);});}
 document.addEventListener('keydown',e=>{const h=LN_RC.host;if(!LN_RC.run||!h||!h.isConnected||h.offsetParent===null||e.metaKey||e.ctrlKey||e.altKey)return;if(e.target.matches&&e.target.matches('input,select,textarea'))return;
@@ -168,7 +170,7 @@ function ln_repItem(box){const R=LN_REP.run;if(!R)return;if(R.i>=R.items.length)
   const it=R.items[R.i];const D=synth(makeParams(PAT[it.id],it.s));const opts=ln_rcOpts(it,LN_REP.id,D);
   box.innerHTML='<p class="mono muted">Item '+(R.i+1)+' of '+R.items.length+'</p><div class="ln-dv"></div><div class="opts">'+opts.map((x,i)=>'<button class="opt" data-ln-da="'+x+'"><kbd>'+(i+1)+'</kbd><span>'+esc(qname(x))+'</span></button>').join('')+'</div><div class="ln-dfb"></div>';
   const v=Viewer(box.querySelector('.ln-dv'),{noNew:true});v.set(D,PAT[it.id].focus,'Drill ECG');const t0=Date.now();
-  box.querySelectorAll('[data-ln-da]').forEach(b=>b.onclick=()=>{if(it.done)return;it.done=1;const ok=b.dataset.lnDa===it.id;R.res.push(ok);try{record(PAT[it.id],ok,'h',Date.now()-t0);if(!ok){S.conf=Array.isArray(S.conf)?S.conf:[];S.conf.push([Date.now(),it.id,b.dataset.lnDa]);}save();}catch(e){}
+  box.querySelectorAll('[data-ln-da]').forEach(b=>b.onclick=()=>{if(it.done)return;it.done=1;const ok=b.dataset.lnDa===it.id;R.res.push(ok);try{record(PAT[it.id],ok,'h',Date.now()-t0,b.dataset.lnDa);if(!ok){S.conf=Array.isArray(S.conf)?S.conf:[];S.conf.push([Date.now(),it.id,b.dataset.lnDa]);}save();}catch(e){}
     box.querySelectorAll('[data-ln-da]').forEach(x=>{x.disabled=true;if(x.dataset.lnDa===it.id)x.classList.add('right');else if(x===b)x.classList.add('wrong');});
     box.querySelector('.ln-dfb').innerHTML='<div class="fb '+(ok?'ok':'no')+'"><div class="verdict"><i>'+(ok?'✓':'✕')+'</i>'+(ok?'Correct: ':'This is ')+esc(PAT[it.id].name)+'</div><p>'+esc(PAT[it.id].look[0])+'</p><div class="btnrow"><button class="btn" data-ln-dnext>'+(R.i+1<R.items.length?'Next item →':'See the result')+'</button></div></div>';
     box.querySelector('[data-ln-dnext]').onclick=()=>{R.i++;ln_repItem(box);};});}

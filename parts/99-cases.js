@@ -35,19 +35,25 @@
     (typeof DUELS!=='undefined'?DUELS:[]).forEach(d=>{if(PAT[d.d]&&PAT[d.m]&&!PAT[d.d].nq&&!PAT[d.m].nq&&!qzAmbig(d.d,d.m)){const k=[d.d,d.m].sort().join('|');if(!seen.has(k)){seen.add(k);out.push([d.d,d.m,d.t||[]]);}}});
     Object.keys(ENRICH).forEach(a=>((ENRICH[a]||[])[1]||[]).forEach(b=>{if(PAT[a]&&PAT[b]&&!PAT[a].nq&&!PAT[b].nq&&!qzAmbig(a,b)){const k=[a,b].sort().join('|');if(!seen.has(k)){seen.add(k);out.push([a,b,[]]);}}}));
     return out;}
-  async function ecgOf(id,seed){try{if(!REAL)await loadReal();const L=((REAL&&REAL.byPat[id])||[]).filter(o=>(o.q||0)>=.9&&(o.leads||[]).length>=12);if(L.length){const o=L[seed%L.length];return {D:await decodeReal(o),real:true};}}catch(e){}
-    return {D:synth(makeParams(PAT[id],seed)),real:false};}
-  function duelBuild(host){host.innerHTML='';const P=pairs();const st={i:0,n:10,c:0,seed:Math.floor(Math.random()*1e6)};
+  /* both real or both drawn: a real one beside a drawn one would give the answer away. A real ECG that also carries the other pattern is left out. */
+  async function pairOf(a,b,seed){const pool=(id,no)=>((REAL&&REAL.byPat[id])||[]).filter(o=>realPrimary(o)===id&&!o.pats.includes(no)&&(o.q||0)>=.9&&(o.leads||[]).length>=12);
+    try{if(!REAL)await loadReal();const A=pool(a,b),B=pool(b,a);if(A.length&&B.length){const [x,y]=await Promise.all([decodeReal(A[seed%A.length]),decodeReal(B[(seed+1)%B.length])]);return [{D:x,real:true},{D:y,real:true}];}}catch(e){}
+    return [{D:synth(makeParams(PAT[a],seed)),real:false},{D:synth(makeParams(PAT[b],seed+1)),real:false}];}
+  /* his own mix-ups first: up to half the rounds are pairs he has confused, the most often and latest first */
+  function own(n){const m={};(Array.isArray(S.conf)?S.conf:[]).slice(-600).forEach(r=>{if(!Array.isArray(r)||r[1]===r[2]||!qok(r[1])||!qok(r[2])||qzAmbig(r[1],r[2]))return;const k=[r[1],r[2]].sort().join('|');const e=m[k]||(m[k]={k,n:0,t:0});e.n++;e.t=Math.max(e.t,r[0]);});
+    return Object.values(m).sort((a,b)=>b.n-a.n||b.t-a.t).slice(0,n).map(e=>{const [a,b]=e.k.split('|');const d=duelFor(a,b);return [a,b,(d&&d.t)||[],1];});}
+  function deck(n){const O=own(Math.floor(n/2)),has=new Set(O.map(x=>[x[0],x[1]].sort().join('|')));return shuffle(O.concat(shuffle(pairs().filter(p=>!has.has([p[0],p[1]].sort().join('|')))).slice(0,n-O.length)));}
+  function duelBuild(host){host.innerHTML='';let P=deck(10);const st={i:0,n:P.length,c:0,seed:Math.floor(Math.random()*1e6)};
     const w=document.createElement('div');w.className='cs-duel';host.appendChild(w);
     async function round(){if(st.i>=st.n){w.innerHTML='<div class="card"><div class="eyebrow">Look-alike duel</div><h2 class="ch">'+st.c+' of '+st.n+'</h2><p>'+(st.c>=8?'You can tell them apart. Most people cannot.':st.c>=5?'Half the impostors got past you. Run it again.':'The look-alikes won this round. That is what they do.')+'</p><div class="btnrow"><button class="btn" data-du-again>Another 10</button></div></div>';
-        w.querySelector('[data-du-again]').onclick=()=>{st.i=0;st.c=0;st.seed+=97;round();};return;}
-      const pr=P[(st.seed+st.i*7)%P.length];const want=(st.seed+st.i)%2?pr[0]:pr[1],other=want===pr[0]?pr[1]:pr[0];const left=(st.seed>>(st.i%8))%2===0;
-      w.innerHTML='<div class="card"><div class="eyebrow">Look-alike duel · '+(st.i+1)+' of '+st.n+'</div><h2 class="ch">Which one is '+esc(PAT[want].name)+'?</h2><p class="note">The other is '+esc(PAT[other].name)+'. Tap the ECG.</p></div><div class="cs-pair"><div class="cs-side" data-du="a"></div><div class="cs-side" data-du="b"></div></div><div class="card cs-fb" hidden></div>';
-      const [A,B]=await Promise.all([ecgOf(left?want:other,st.seed+st.i),ecgOf(left?other:want,st.seed+st.i+1)]);
-      const va=md_viewer(w.querySelector('[data-du="a"]'),'12'),vb=md_viewer(w.querySelector('[data-du="b"]'),'12');va.set(A.D,[],'ECG A'+(A.real?' · real':''));vb.set(B.D,[],'ECG B'+(B.real?' · real':''));
+        w.querySelector('[data-du-again]').onclick=()=>{st.i=0;st.c=0;st.seed+=97;P=deck(10);round();};return;}
+      const pr=P[st.i];const want=Math.random()<.5?pr[0]:pr[1],other=want===pr[0]?pr[1]:pr[0];const left=Math.random()<.5;
+      w.innerHTML='<div class="card"><div class="eyebrow">Look-alike duel · '+(st.i+1)+' of '+st.n+'</div><h2 class="ch">Which one is '+esc(PAT[want].name)+'?</h2><p class="note">The other is '+esc(PAT[other].name)+'.'+(pr[3]?' You have mixed these two up before.':'')+' Tap the ECG.</p></div><div class="cs-pair"><div class="cs-side" data-du="a"></div><div class="cs-side" data-du="b"></div></div><div class="card cs-fb" hidden></div>';
+      const [A,B]=await pairOf(left?want:other,left?other:want,st.seed+st.i);if(!w.isConnected)return;
+      const va=md_viewer(w.querySelector('[data-du="a"]'),'12'),vb=md_viewer(w.querySelector('[data-du="b"]'),'12');va.set(A.D,[],'ECG A');vb.set(B.D,[],'ECG B');
       ['a','b'].forEach((s,k)=>{const b=document.createElement('button');b.className='btn ghost';b.textContent='This one ('+'AB'[k]+')';b.dataset.duPick=s;w.querySelector('[data-du="'+s+'"]').appendChild(b);});
       w.querySelectorAll('[data-du-pick]').forEach(b=>b.onclick=()=>{const ok=(b.dataset.duPick==='a')===left;st.c+=ok?1:0;
-        try{mxS().log.push([Date.now(),want,ok?1:0,0,A.real||B.real?1:0,'u']);save();}catch(e){}
+        try{mxS().log.push([Date.now(),want,ok?1:0,0,A.real?1:0,'u','']);if(!ok){srsUpdate(want,false);srsUpdate(other,false);cuConfPush(want,other);}save();}catch(e){}
         w.querySelectorAll('[data-du-pick]').forEach(x=>x.disabled=true);
         (left?va:vb).set((left?A:B).D,(PAT[want].focus||[]).filter(l=>l!=='R'),PAT[want].name);(left?va:vb).setFocus(true);
         (left?vb:va).set((left?B:A).D,(PAT[other].focus||[]).filter(l=>l!=='R'),PAT[other].name);(left?vb:va).setFocus(true);

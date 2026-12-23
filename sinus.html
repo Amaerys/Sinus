@@ -2898,7 +2898,7 @@ html.px #sySet .sy-dot{border-radius:0;animation:none}
       <div class="qline"><h2 id="qTitle">Case 1</h2><div class="btnrow"><button class="tool" id="qHint" aria-pressed="false">Show clinical context</button><button class="tool" id="qExam">Start exam (20 ECGs)</button></div></div>
       <div class="vig" id="qVig" hidden></div>
       <div id="qViewer"></div>
-      <div class="conf" id="qConf" role="group" aria-label="Confidence"><span class="muted">Confidence before answering:</span><button class="tool" data-c="sure" aria-pressed="false">Sure</button><button class="tool" data-c="think" aria-pressed="true">Think so</button><button class="tool" data-c="guess" aria-pressed="false">Guess</button></div>
+      <div class="conf" id="qConf" role="group" aria-label="Confidence"><span class="muted">How sure are you? (optional)</span><button class="tool" data-c="sure" aria-pressed="false">Sure</button><button class="tool" data-c="think" aria-pressed="false">Think so</button><button class="tool" data-c="guess" aria-pressed="false">Guess</button></div>
       <div class="opts" id="qOpts"></div>
       <div id="qFb"></div>
     </div>
@@ -2952,7 +2952,7 @@ html.px #sySet .sy-dot{border-radius:0;animation:none}
       <div class="tbar" id="mxTbarWrap" hidden><i id="mxTbar"></i></div>
       <div class="vig" id="mxVig" hidden></div>
       <div id="mxViewer"></div>
-      <div class="conf" id="mxConf" role="group" aria-label="Confidence"><span class="muted">Confidence before answering:</span><button class="tool" data-c="sure" aria-pressed="false">Sure</button><button class="tool" data-c="think" aria-pressed="true">Think so</button><button class="tool" data-c="guess" aria-pressed="false">Guess</button></div>
+      <div class="conf" id="mxConf" role="group" aria-label="Confidence"><span class="muted">How sure are you? (optional)</span><button class="tool" data-c="sure" aria-pressed="false">Sure</button><button class="tool" data-c="think" aria-pressed="false">Think so</button><button class="tool" data-c="guess" aria-pressed="false">Guess</button></div>
       <div class="opts" id="mxOpts"></div>
       <div id="mxFb"></div>
     </div>
@@ -4424,7 +4424,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b
 
 /* ================= LEARN ================= */
 let heroOn=false;
-function foldMods(){const U=uiS();U.open=U.open||{};const nextL=PATS.find(p=>!S.studied[p.id]);
+function foldMods(){const U=uiS();U.open=U.open||{};const nextL=cuNextLesson();
   document.querySelectorAll('#mods .card.mod').forEach((c,i)=>{const chips=c.querySelector('.chips');if(!chips)return;const key=(c.querySelector('h3')||{}).textContent||String(i);
     const hasNext=nextL&&chips.querySelector('[data-lesson="'+nextL.id+'"]');const open=key in U.open?U.open[key]:!!hasNext;c.classList.toggle('closed',!open);
     const info=c.firstElementChild;let t=info.querySelector('.modtog');if(!t){t=document.createElement('button');t.className='modtog';info.appendChild(t);
@@ -4485,7 +4485,7 @@ function openLesson(id){
   const cs=casesFor(id);$('lCb').hidden=!cs.length;$('lCb').innerHTML='<h2>In your casebook</h2><p class="note" style="margin:0 0 10px">Real annotated examples in “100 High Yield Annotated ECGs”: case '+cs.join(', ')+'.</p><button class="btn ghost" id="lCbGo">Drill these '+cs.length+' cases</button>';
   if(cs.length) $('lCbGo').addEventListener('click',()=>{CB.filter=id;go('casebook');setTimeout(()=>{const f=$('cbFilter');if(f){f.value=id;}if(CB.doc){cbBuildOrder();cbShow();}},0);}); if(nx){$('lNext').textContent=nx.name+' →';$('lNext').dataset.id=nx.id;}
   lSeed=Math.floor(Math.random()*1e6); lv.setFocus(false); drawLesson();
-  if(!S.studied[id]){S.studied[id]=1;save();addXp(5);}
+  if(!S.studied[id]){S.studied[id]=1;srsFirst(id);save();addXp(5);}
 }
 function drawLesson(){const p=PAT[curLesson];const D=synth(makeParams(p,lSeed));lv.set(D,p.focus,p.name+' 12-lead ECG');if(!lha)lha=HeartAnim($('lHeart'),{});const H=synth(makeParams(p,lSeed));lha.set(H,Object.assign({},HA_OPT[p.id]||{}));}
 $('lPrev').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c)go('concept',b.dataset.c);else go('lesson',b.dataset.id);});
@@ -4524,7 +4524,9 @@ function nextQ(){
     let tot=w.reduce((a,b)=>a+b,0),r=Math.random()*tot;pick=pool[0];for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){pick=pool[i];break;}}}
   const rung=Q.exam||typeof LAD==='undefined'?0:LAD.get(LAD.area(pick.id));
   if(rung===4){const ro=LAD.realFor(pick.id);if(ro){nextRealQ(ro,pick.id);return;}}
-  Q.cur=pick;Q.last=pick.id;Q.answered=false;Q.num++;Q.t0=Date.now();
+  drawQ(pick,rung);}
+function drawQ(pick,rung){
+  Q.realRec=null;Q.cur=pick;Q.last=pick.id;Q.answered=false;Q.num++;Q.t0=Date.now();
   const qD=rung?LAD.make(pick,Math.floor(Math.random()*1e6),rung):synth(makeParams(pick,Math.floor(Math.random()*1e6)));
   let opts=[pick.id]; if(typeof qzOpts==='function')opts=qzOpts(pick.id,{D:qD}); else {shuffle((pick.cx||[]).filter(id=>PAT[id])).forEach(id=>{if(opts.length<3&&!opts.includes(id))opts.push(id);});
   shuffle(PATS.filter(p=>p.mod===pick.mod).map(p=>p.id)).forEach(id=>{if(opts.length<4&&!opts.includes(id))opts.push(id);});
@@ -4534,15 +4536,20 @@ function nextQ(){
   $('qVig').hidden=true; $('qVig').innerHTML='<b>Context</b><span>'+esc(pick.vig)+'</span>'; $('qHint').setAttribute('aria-pressed','false'); $('qHint').hidden=!!Q.exam;
   $('qOpts').innerHTML=Q.opts.map((id,i)=>'<button class="opt" data-ans="'+id+'"><kbd>'+(i+1)+'</kbd><span>'+PAT[id].name+'</span></button>').join('');
   $('qFb').innerHTML=''; qv.setFocus(false); qv.showFocusBtn(false);
-  qv.set(qD,pick.focus,'Quiz ECG');if(typeof LAD!=='undefined')LAD.show(pick.id);
+  qv.set(qD,pick.focus,'Quiz ECG');if(typeof LAD!=='undefined')LAD.show(null);qConfReset();
 }
+function qConfReset(){Q.conf='';const c=$('qConf');if(c)c.querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed','false'));}
 $('qHint').addEventListener('click',e=>{const on=$('qVig').hidden;$('qVig').hidden=!on;e.currentTarget.setAttribute('aria-pressed',String(on));});
 $('qOpts').addEventListener('click',e=>{const b=e.target.closest('[data-ans]');if(b)answer(b.dataset.ans,b);});
-function record(p,ok,src,ms){const st=S.stats[p.id]||(S.stats[p.id]={n:0,c:0}); st.n++; if(ok)st.c++; srsUpdate(p.id,ok); logRead();
-  S.cal=S.cal||{};const k=Q.conf||'think';S.cal[k]=S.cal[k]||{n:0,c:0};S.cal[k].n++;if(ok)S.cal[k].c++;
-  try{src=src||'q';const q=src==='q';const m=mxS();m.log.push([Date.now(),p.id,ok?1:0,Math.max(0,Math.round(ms!=null?ms:(q&&Q.t0?Date.now()-Q.t0:0))),q&&Q.realRec?1:0,src,q?String(Q.conf||'think')[0]:'']);if(m.log.length>5000)m.log=m.log.slice(-5000);}catch(e){}}
+/* one answer. Row: [time, pattern, right, ms, real, source, confidence, chosen (when wrong), cued (a drill on one named pattern)].
+   Confidence counts only in the quiz and only when it was tapped for this ECG. */
+function record(p,ok,src,ms,chosen,real){src=src||'q';const q=src==='q',k=q?(Q.conf||''):'';const st=S.stats[p.id]||(S.stats[p.id]={n:0,c:0}); st.n++; if(ok)st.c++; srsUpdate(p.id,ok,k==='guess'); logRead();
+  if(k){S.cal=S.cal||{};S.cal[k]=S.cal[k]||{n:0,c:0};S.cal[k].n++;if(ok)S.cal[k].c++;}
+  try{const m=mxS();const row=[Date.now(),p.id,ok?1:0,Math.max(0,Math.round(ms!=null?ms:(q&&Q.t0?Date.now()-Q.t0:0))),(q?Q.realRec:real)?1:0,src,k?k[0]:''];const cued=q&&!Q.exam&&!!Q.only;
+    if(!ok&&chosen&&PAT[chosen])row.push(chosen);if(cued){if(row.length<8)row.push('');row.push(1);}m.log.push(row);if(m.log.length>5000)m.log=m.log.slice(-5000);}catch(e){}}
 function answer(id,btn){
-  if(Q.answered) return; Q.answered=true; const p=Q.cur, RR=Q.realRec, ok=RR?RR.pats.includes(id):id===p.id; record(p,ok);
+  if(Q.answered) return; Q.answered=true; const p=Q.cur, RR=Q.realRec, ok=RR?RR.pats.includes(id):id===p.id; record(p,ok,'q',null,id); cuConfPush(ok?id:p.id,id);
+  if(RR)try{const m=mxS();m.rseenAll=m.rseenAll||[];if(!m.rseenAll.includes(RR.id))m.rseenAll.push(RR.id);}catch(e){}
   if(Q.exam){Q.exam.ans.push([p.id,id]);[...$('qOpts').children].forEach(b=>{b.disabled=true;if(b===btn)b.classList.add('picked');});save();
     setTimeout(()=>{Q.exam.i++;if(Q.exam.i>=Q.exam.list.length)examDone();else nextQ();},280);return;}
   Q.n++; if(ok){Q.c++;Q.run=(Q.run||0)+1;} else Q.run=0;
@@ -4560,6 +4567,7 @@ function answer(id,btn){
   $('qFb').innerHTML='<div class="fb '+(ok?'ok':'no')+'"><div class="verdict"><i>'+(ok?'✓':'✕')+'</i>'+(ok?'Correct: ':'This is ')+esc(p.name)+' '+dchip(p.id)+'</div>'+warn+(RR?'<div id="qRealInfo"></div>':'')+'<p>'+esc(p.sum)+'</p><ol class="look">'+p.look.map(l=>'<li><span>'+esc(l)+'</span></li>').join('')+'</ol>'+whyNot(p.id,Q.opts,id,RR?RR.pats.filter(x=>PAT[x]):[p.id])+(RR?'':extra)+'<div class="btnrow"><button class="btn" id="qNext">Next case →</button><button class="btn ghost" data-lesson-open="'+p.id+'">Open the lesson</button><button class="tool" data-flag="'+p.id+'">Flag this answer</button></div></div>';
   if(RR)renderRealInfo($('qRealInfo'),RR,false);
   if(!ok&&!RR){const q=PAT[id];const v2=Viewer($('qCmp'),{noNew:true});v2.set(synth(makeParams(q,Math.floor(Math.random()*1e6))),q.focus,q.name);v2.setFocus(true);}
+  if(typeof LAD!=='undefined')LAD.show(p.id);
   $('qNext').addEventListener('click',nextQ); $('qNext').focus({preventScroll:true});
 }
 $('qFb').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b||b.disabled)return;const ok=b.dataset.f===Q.clinch;
@@ -5265,8 +5273,19 @@ $('cbZoom').addEventListener('click',e=>{CB.zoom=CB.zoom===2?1:2;e.currentTarget
 
 /* ================= LEARNING SCIENCE LAYER ================= */
 const DAY=86400000, BOXES=[0,1,3,7,16,35];
-function srsUpdate(id,ok){S.srs=S.srs||{};const e=S.srs[id]||{b:0,due:0};e.b=ok?Math.min(BOXES.length-1,e.b+1):0;e.due=Date.now()+BOXES[e.b]*DAY*(ok?1:0)+(ok?0:10*60000);S.srs[id]=e;}
-function dueIds(){const s=S.srs||{},n=Date.now();return Object.keys(s).filter(id=>PAT[id]&&s[id].due<=n);}
+/* Boxes 1, 3, 7, 16, 35 days. A step up needs a right answer when the review is due (or a first answer): right again and again in
+   one sitting proves short-term memory only, so an early right answer leaves the date alone. A right guess holds its box and comes
+   back tomorrow. A miss starts again in 10 minutes. A review is due from 4 a.m. of its day. */
+function srsDayEnd(n){const d=new Date(n);if(d.getHours()>=4)d.setDate(d.getDate()+1);d.setHours(4,0,0,0);return d.getTime();}
+function srsIsDue(e,n){n=n||Date.now();return e.due<=n||(e.b>0&&e.due<srsDayEnd(n));}
+function srsUpdate(id,ok,guess){S.srs=S.srs||{};const n=Date.now(),old=S.srs[id],e=old||{b:0,due:0};S.srs[id]=e;
+  if(!ok){e.b=0;e.due=n+10*60000;return;}
+  if(old&&!srsIsDue(e,n))return;
+  if(guess){e.due=n+DAY;return;}
+  e.b=Math.min(BOXES.length-1,(e.b||0)+1);e.due=n+BOXES[e.b]*DAY;}
+/* a lesson read for the first time comes back as a review tomorrow */
+function srsFirst(id){if(!PAT[id]||PAT[id].nq)return;S.srs=S.srs||{};if(!S.srs[id])S.srs[id]={b:0,due:srsDayEnd(Date.now())};}
+function dueIds(){const s=S.srs||{},n=Date.now();return Object.keys(s).filter(id=>PAT[id]&&srsIsDue(s[id],n));}
 function logRead(){S.reads=(S.reads||0)+1;const d=dkey();S.days=S.days||[];if(!S.days.includes(d)){S.days.push(d);if(S.days.length>400)S.days.shift();}}
 function dayStreak(){const ds=new Set(S.days||[]);let n=0;const t=new Date();for(;;){const k=dkey(new Date(t.getFullYear(),t.getMonth(),t.getDate()-n));if(ds.has(k))n++;else break;}return n;}
 function calib(){const c=S.cal||{};const f=k=>c[k]&&c[k].n?Math.round(c[k].c/c[k].n*100):null;return {sure:f('sure'),think:f('think'),guess:f('guess'),ns:(c.sure||{}).n||0};}
@@ -5306,7 +5325,7 @@ function duelFor(a,b){return DUELS.find(x=>(x.d===a&&x.m===b)||(x.d===b&&x.m===a
 
 /* ---------- Learn: today panel ---------- */
 function renderToday(){
-  const due=dueIds().length, nextL=PATS.find(p=>!S.studied[p.id]), cal=calib(), ex=(S.exams||[]).slice(-1)[0];
+  const due=dueIds().length, nextL=cuNextLesson(), cal=calib(), ex=(S.exams||[]).slice(-1)[0];
   const reads=S.reads||0, goal=reads<50?50:reads<200?200:500;
   const mx=S.mx&&S.mx.start?S.mx:null;const mxDoneT=mx&&mx.done&&mx.done[dkey()];
   $('today').innerHTML='<div class="tgrid">'+
@@ -7417,9 +7436,16 @@ function renderLessonReal(id){const el=$('lReal');el.hidden=true;
     el.querySelector('[data-lri]').click();
   }).catch(()=>{el.hidden=true;});}
 /* ---- quiz on real ECGs ---- */
-async function nextRealQ(forced,fid){
-  try{await loadReal();}catch(e){$('qFb').innerHTML='<div class="fb no"><p>Could not load the real ECG library. Check your connection.</p></div>';return;}
+let nrTok=0;
+/* the question appears only once its tracing is ready; if a chosen real ECG cannot load, the same pattern is drawn instead */
+async function nextRealQ(forced,fid){const tok=++nrTok;Q.answered=false;Q.cur=null;
+  $('qOpts').innerHTML='';$('qFb').innerHTML='<p class="note">Loading a real ECG…</p>';
+  const lost=()=>{if(tok!==nrTok)return;const p=fid&&PAT[fid];if(p){$('qFb').innerHTML='';drawQ(p,1);try{cf_arm();}catch(e){}return;}
+    $('qFb').innerHTML='<div class="fb no"><p>'+(navigator.onLine===false?'You are offline and this real ECG is not saved on this device.':'Could not load a real ECG. Check your connection.')+'</p><div class="btnrow"><button class="btn" id="qNext">Try another</button></div></div>';$('qNext').addEventListener('click',nextQ);};
+  try{await loadReal();}catch(e){lost();return;}
   const pool=REAL.recs.filter(o=>realPrimary(o));const o=forced||pool[Math.floor(Math.random()*pool.length)];
+  let D;try{D=await decodeReal(o);}catch(e){lost();return;}
+  if(tok!==nrTok)return;
   const ok=o.pats.filter(p=>PAT[p]&&!PAT[p].nq);const primary=fid&&ok.includes(fid)?fid:(realPrimary(o)||ok[0]);const pick=PAT[primary];
   Q.cur=pick;Q.realRec=o;Q.last=pick.id;Q.answered=false;Q.num++;Q.t0=Date.now();
   const opts=[primary];shuffle((pick.cx||[]).filter(id=>PAT[id]&&!ok.includes(id))).forEach(id=>{if(opts.length<3&&!opts.includes(id))opts.push(id);});
@@ -7429,7 +7455,7 @@ async function nextRealQ(forced,fid){
   Q.opts=shuffle(opts);
   $('qTitle').textContent='Real ECG '+Q.num;$('qExam').hidden=false;$('qVig').hidden=true;$('qVig').innerHTML='<b>Patient</b><span>'+esc(o.info||'Details not given')+' · '+esc((RSRC[o.ds]||{}).short||o.ds)+'</span>';$('qHint').hidden=false;$('qHint').setAttribute('aria-pressed','false');
   $('qOpts').innerHTML=Q.opts.map((id,i)=>'<button class="opt" data-ans="'+id+'"><kbd>'+(i+1)+'</kbd><span>'+PAT[id].name+'</span></button>').join('');
-  $('qFb').innerHTML='';qv.setFocus(false);qv.showFocusBtn(false);const D=await decodeReal(o);qv.set(D,[],'Real ECG quiz');if(typeof LAD!=='undefined')LAD.show(forced?primary:null);
+  $('qFb').innerHTML='';qv.setFocus(false);qv.showFocusBtn(false);qv.set(D,[],'Real ECG quiz');if(typeof LAD!=='undefined')LAD.show(null);qConfReset();try{cf_arm();}catch(e){}
 }
 
 $('rlQuiz').addEventListener('click',()=>{Q.scope='real';Q.cur=null;Q.exam=null;go('quiz');});
@@ -7541,7 +7567,9 @@ function makeKnow(pid){const d=DEEP[pid],p=PAT[pid];if(!d||!p)return null;const 
   if(wrong.length<3)return null;const opts=shuffle([right].concat(wrong));
   return {kind:'know',id:pid,primary:pid,qt:type,q,opts,okKey:String(opts.indexOf(right)),explain};}
 function knowItems(pool,n){const out=[];shuffle(pool.filter(id=>DEEP[id])).forEach(id=>{if(out.length<n){const k=makeKnow(id);if(k)out.push(k);}});return out;}
-function mxOptions(primary,okIds){const pick=PAT[primary];const opts=[primary];
+let mxOptD=null; /* the tracing on screen, so a wrong option is never true of it */
+function mxOptions(primary,okIds){const D=mxOptD;mxOptD=null;if(typeof qzOpts==='function')try{const o=qzOpts(primary,{D,exclude:okIds});if(o&&o.length>=4)return o;}catch(e){}
+  const pick=PAT[primary];const opts=[primary];
   shuffle((pick.cx||[]).filter(id=>qok(id)&&!okIds.includes(id))).forEach(id=>{if(opts.length<3&&!opts.includes(id))opts.push(id);});
   shuffle(PATS.filter(p=>p.mod===pick.mod&&!p.nq&&!okIds.includes(p.id)).map(p=>p.id)).forEach(id=>{if(opts.length<4&&!opts.includes(id))opts.push(id);});
   shuffle(allIds().filter(id=>!okIds.includes(id))).forEach(id=>{if(opts.length<4&&!opts.includes(id))opts.push(id);});
@@ -7574,9 +7602,9 @@ async function mxShow(){
   let primary,okIds,D,vig;
   if(it.kind==='real'){primary=realPrimary(it.o);okIds=it.o.pats.filter(qok);D=await decodeReal(it.o);vig=(it.o.info||'Details not given')+' · real ECG';}
   else{primary=it.id;okIds=[it.id];D=synth(makeParams(PAT[it.id],Math.floor(Math.random()*1e6)));vig=PAT[it.id].vig;}
-  it.primary=primary;it.ok=okIds;it.opts=mxOptions(primary,okIds);
+  it.primary=primary;it.ok=okIds;mxOptD=D;it.opts=mxOptions(primary,okIds);
   $('mxVig').innerHTML='<b>Context</b><span>'+esc(vig||'')+'</span>';$('mxVig').hidden=true;$('mxHint').hidden=MX.mode!=='session';$('mxHint').setAttribute('aria-pressed','false');
-  $('mxConf').hidden=MX.mode==='speed';
+  $('mxConf').hidden=MX.mode==='speed';MX.conf='';$('mxConf').querySelectorAll('[data-c]').forEach(x=>x.setAttribute('aria-pressed','false'));
   $('mxOpts').innerHTML=it.opts.map((id,i)=>'<button class="opt" data-mxa="'+id+'"><kbd>'+(i+1)+'</kbd><span>'+esc(qname(id))+'</span></button>').join('');
   $('mxFb').innerHTML='';mxv.setFocus(false);mxv.showFocusBtn(false);mxv.set(D,it.kind==='syn'?PAT[primary].focus:[],it.kind==='real'?'Real ECG':'Practice ECG');
   MX.t0=Date.now();$('mxTbar').style.width='0';$('mxTbarWrap').hidden=MX.mode!=='speed';
@@ -7588,13 +7616,13 @@ function mxKnowAns(id,btn){MX.ans=true;const it=MX.items[MX.i];const ok=id===it.
   const p=PAT[it.id];$('mxFb').innerHTML='<div class="fb '+(ok?'ok':'no')+'"><div class="verdict"><i>'+(ok?'✓':'✕')+'</i>'+esc(p.name)+' '+dchip(p.id)+'</div><p>'+esc(it.explain)+'</p>'+(it.qt==='act'?'<p class="note">'+esc(p.sum)+'</p>':'')+
     '<div class="btnrow"><button class="btn" id="mxNext">'+(MX.i+1<MX.items.length?'Next →':'See results')+'</button><button class="btn ghost" data-mxlesson="'+p.id+'">Open the lesson</button><button class="tool" data-flag="'+p.id+'">Flag this answer</button></div></div>';
   $('mxNext').addEventListener('click',mxNext);$('mxNext').focus({preventScroll:true});}
-function mxRecord(it,ok,ms){const m=mxS();const p=PAT[it.primary];const st=S.stats[p.id]||(S.stats[p.id]={n:0,c:0});st.n++;if(ok)st.c++;srsUpdate(p.id,ok);logRead();
-  if(MX.mode!=='speed'){S.cal=S.cal||{};const k=MX.conf;S.cal[k]=S.cal[k]||{n:0,c:0};S.cal[k].n++;if(ok)S.cal[k].c++;}
-  m.log.push([Date.now(),p.id,ok?1:0,ms,it.kind==='real'?1:0,MX.mode[0],MX.mode==='speed'?'':MX.conf[0]]);if(m.log.length>5000)m.log=m.log.slice(-5000);}
+function mxRecord(it,ok,ms,chosen){const m=mxS();const p=PAT[it.primary];const st=S.stats[p.id]||(S.stats[p.id]={n:0,c:0});st.n++;if(ok)st.c++;srsUpdate(p.id,ok,MX.mode!=='speed'&&MX.conf==='guess');logRead();
+  if(MX.mode!=='speed'&&MX.conf){S.cal=S.cal||{};const k=MX.conf;S.cal[k]=S.cal[k]||{n:0,c:0};S.cal[k].n++;if(ok)S.cal[k].c++;}
+  m.log.push([Date.now(),p.id,ok?1:0,ms,it.kind==='real'?1:0,MX.mode[0],MX.mode==='speed'||!MX.conf?'':MX.conf[0]].concat(!ok&&chosen&&PAT[chosen]?[chosen]:[]));if(m.log.length>5000)m.log=m.log.slice(-5000);}
 function mxAnswer(id,btn){
   if(MX.ans)return;const it0=MX.items[MX.i];if(it0&&it0.kind==='know'){mxKnowAns(id,btn);return;}
   MX.ans=true;clearInterval(MX.timer);const it=MX.items[MX.i];const ms=Date.now()-MX.t0;const ok=!!id&&it.ok.includes(id);
-  const seenB=!!(S.stats[it.primary]&&S.stats[it.primary].n>0)||(it.kind==='real'&&(mxS().rseenAll||[]).includes(it.o.id));mxRecord(it,ok,ms);MX.res.push({it,id,ok,ms,conf:MX.conf,seen:seenB});MX.ans=true;mxSave();if(it.kind==='real'){const m=mxS();m.rseenAll=m.rseenAll||[];if(!m.rseenAll.includes(it.o.id))m.rseenAll.push(it.o.id);}
+  const seenB=!!(S.stats[it.primary]&&S.stats[it.primary].n>0)||(it.kind==='real'&&(mxS().rseenAll||[]).includes(it.o.id));mxRecord(it,ok,ms,id);MX.res.push({it,id,ok,ms,conf:MX.conf,seen:seenB});MX.ans=true;mxSave();if(it.kind==='real'){const m=mxS();m.rseenAll=m.rseenAll||[];if(!m.rseenAll.includes(it.o.id))m.rseenAll.push(it.o.id);}
   if(MX.mode==='bench'){[...$('mxOpts').children].forEach(b=>{b.disabled=true;if(b===btn)b.classList.add('picked');});save();setTimeout(mxNext,260);return;}
   const p=PAT[it.primary];if(ok)addXp(MX.mode==='speed'?12:10,btn);else save();hud();
   [...$('mxOpts').children].forEach(b=>{b.disabled=true;if(it.ok.includes(b.dataset.mxa))b.classList.add('right');else if(b.dataset.mxa===id)b.classList.add('wrong');});
@@ -8050,9 +8078,9 @@ async function rmNext(){const o=rmPick();if(!o){$('rmQ').innerHTML='<p class="no
   $('rmCtx').innerHTML='<b>Patient</b><span>'+esc(o.info||'Details not given')+' · '+esc((RSRC[o.ds]||{}).short||o.ds)+'</span>';
   if(RM.mode==='quick'){RM.opts=mxOptions(pr,okIds);$('rmQ').textContent='What is the main finding?';$('rmOpts').innerHTML=RM.opts.map((id,i)=>'<button class="opt" data-rma="'+id+'"><kbd>'+(i+1)+'</kbd><span>'+esc(qname(id))+'</span></button>').join('');}
   else{$('rmQ').innerHTML='Read it fully first: rate, rhythm, axis, intervals, morphology, then your diagnosis and what you would do. Say it out loud or jot it down.';$('rmOpts').innerHTML='<textarea id="rmTxt" rows="3" placeholder="Your read (optional, stays on this device)"></textarea><div class="btnrow"><button class="btn" id="rmReveal">Reveal the labels</button></div>';}}
-function rmRecord(o,ok,partial){const st=rmS();const s=st.seen[o.id]||(st.seen[o.id]={n:0,m:0,t:0});s.n++;s.t=Date.now();if(ok)s.m=Math.max(0,s.m-1);else s.m++;st.n++;if(ok)st.c+=partial?.5:1;const d=dkey();st.days[d]=(st.days[d]||0)+1;
+function rmRecord(o,ok,partial,chosen){const st=rmS();const s=st.seen[o.id]||(st.seen[o.id]={n:0,m:0,t:0});s.n++;s.t=Date.now();if(ok)s.m=Math.max(0,s.m-1);else s.m++;st.n++;if(ok)st.c+=partial?.5:1;const d=dkey();st.days[d]=(st.days[d]||0)+1;
   const pr=realPrimary(o);if(pr){const ps=S.stats[pr]||(S.stats[pr]={n:0,c:0});ps.n++;if(ok&&!partial)ps.c++;srsUpdate(pr,ok);}logRead();
-  const m=mxS();m.log.push([Date.now(),pr,ok?1:0,Date.now()-RM.t0,1,'r','']);if(m.log.length>5000)m.log=m.log.slice(-5000);
+  const m=mxS();m.log.push([Date.now(),pr,ok?1:0,Date.now()-RM.t0,1,'r',RM.mode==='full'?'f':''].concat(!ok&&chosen&&PAT[chosen]?[chosen]:[]));if(m.log.length>5000)m.log=m.log.slice(-5000);
   const k=Object.keys(st.seen);if(k.length>6000){k.sort((a,b)=>st.seen[a].t-st.seen[b].t).slice(0,1000).forEach(x=>delete st.seen[x]);}save();rmHead();}
 function rmShowAnswer(ok,id,btn){const o=RM.o;const pr=realPrimary(o);const p=PAT[pr];
   $('rmFb').innerHTML='<div class="fb '+(ok===true?'ok':ok===false?'no':'')+'">'+(ok!=null?'<div class="verdict"><i>'+(ok?'✓':'✕')+'</i>'+esc(p.name)+' '+dchip(pr)+'</div>':'')+'<div id="rmInfo"></div>'+
@@ -8063,7 +8091,7 @@ function roomInit(){
   $('rmModes').addEventListener('click',e=>{const b=e.target.closest('[data-rmm]');if(!b)return;RM.mode=b.dataset.rmm;$('rmModes').querySelectorAll('[data-rmm]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));rmNext();});
   $('rmFilt').addEventListener('change',e=>{RM.filt=e.target.value;rmNext();});
   $('rmOpts').addEventListener('click',e=>{const b=e.target.closest('[data-rma]');if(b&&!RM.ans){RM.ans=true;const ok=RM.ok.includes(b.dataset.rma);if(ok)addXp(8,b);
-      $('rmOpts').querySelectorAll('[data-rma]').forEach(x=>{x.disabled=true;if(RM.ok.includes(x.dataset.rma))x.classList.add('right');else if(x===b)x.classList.add('wrong');});rmRecord(RM.o,ok,false);rmShowAnswer(ok,b.dataset.rma,b);return;}
+      $('rmOpts').querySelectorAll('[data-rma]').forEach(x=>{x.disabled=true;if(RM.ok.includes(x.dataset.rma))x.classList.add('right');else if(x===b)x.classList.add('wrong');});rmRecord(RM.o,ok,false,b.dataset.rma);rmShowAnswer(ok,b.dataset.rma,b);return;}
     if(e.target.id==='rmReveal'&&!RM.ans){RM.ans=true;e.target.disabled=true;rmShowAnswer(null,null,null);}});
   $('rmFb').addEventListener('click',e=>{const s=e.target.closest('[data-rmself]');if(s){const v=+s.dataset.rmself;rmRecord(RM.o,v>0,v===.5);if(v>0)addXp(v===1?10:5,s);rmNext();window.scrollTo({top:$('rmBox').offsetTop-70});return;}
     if(e.target.id==='rmNextB'){rmNext();window.scrollTo({top:$('rmBox').offsetTop-70});return;}
@@ -8361,7 +8389,7 @@ function coachTips(){const out=[];const today=dkey();S.coachX=S.coachX||{};const
   const weak=PATS.filter(p=>{const s=S.stats[p.id];return s&&s.n>=3&&s.c/s.n<.6;}).sort((a,b)=>S.stats[a.id].c/S.stats[a.id].n-S.stats[b.id].c/S.stats[b.id].n)[0];
   if(weak&&!skip('weak'))out.push({k:'weak',t:'Drill '+weak.name,s:Math.round(S.stats[weak.id].c/S.stats[weak.id].n*100)+'% so far: practise it against its look-alikes',run:()=>{Q.only=weak.id;Q.cur=null;Q.exam=null;go('quiz');}});
   const miss=S.rm?Object.values(S.rm.seen).filter(s=>s.m>0).length:0;if(miss>=3&&!skip('miss'))out.push({k:'miss',t:'Revisit '+miss+' real ECGs you missed',s:'Missed recordings return until you get them right',run:()=>{RM.filt='missed';RM.o=null;go('room');}});
-  const nSt=PATS.filter(p=>S.studied[p.id]).length;const redUnseen=PATS.filter(p=>dangerOf(p.id)==='red'&&!S.studied[p.id]);if(nSt>=8&&redUnseen.length&&!skip('red'))out.push({k:'red',t:'Learn '+redUnseen[0].name,s:redUnseen.length+' can’t-miss pattern'+(redUnseen.length>1?'s':'')+' not studied yet',run:()=>go('lesson',redUnseen[0].id)});
+  const nSt=PATS.filter(p=>S.studied[p.id]).length;const redUnseen=cuSeq().map(x=>PAT[x]).filter(p=>dangerOf(p.id)==='red'&&!S.studied[p.id]);if(nSt>=8&&redUnseen.length&&!skip('red'))out.push({k:'red',t:'Learn '+redUnseen[0].name,s:redUnseen.length+' can’t-miss pattern'+(redUnseen.length>1?'s':'')+' not studied yet',run:()=>go('lesson',redUnseen[0].id)});
   const mx=S.mx&&S.mx.start?S.mx:null;if(mx&&!(mx.done&&mx.done[today])&&!skip('mx'))out.push({k:'mx',t:'Today’s daily session',s:'12 ECGs + 3 understanding questions, ~15 min',run:()=>{go('plan');mxStart('session');}});
   if(!nSt&&!skip('start'))out.push({k:'start',t:'Start here: how a normal ECG is built',s:'Normal sinus rhythm with the animated heart, then the systematic read',run:()=>go('lesson','nsr')});
   if(frz().nights.includes(today))out.unshift({k:'night',t:'Post-night mini session',s:'6 real ECGs, then rest.',run:()=>go('room')});
@@ -8369,7 +8397,7 @@ function coachTips(){const out=[];const today=dkey();S.coachX=S.coachX||{};const
 function renderCoach(){const host=$('today');if(!host)return;let c=$('coach');if(!c){c=document.createElement('div');c.id='coach';host.parentNode.insertBefore(c,host);}
   const tips=coachTips();c.hidden=!tips.length;c.innerHTML=tips.length?'<div class="coach-h">Coach</div>'+tips.map((x,i)=>'<div class="coach-it"><button class="coach-go" data-ci="'+i+'"><b>'+esc(x.t)+'</b><small>'+esc(x.s)+'</small></button><button class="coach-x" data-cx="'+x.k+'" aria-label="Not today">×</button></div>').join(''):'';
   c.onclick=e=>{const g=e.target.closest('[data-ci]');if(g){tips[+g.dataset.ci].run();return;}const x=e.target.closest('[data-cx]');if(x){S.coachX[x.dataset.cx]=dkey();save();renderCoach();}};}
-function heroSync(){const b=$('startBtn');if(!b)return;const nextL=PATS.find(p=>!S.studied[p.id]);const any=Object.keys(S.studied||{}).length;
+function heroSync(){const b=$('startBtn');if(!b)return;const nextL=cuNextLesson();const any=Object.keys(S.studied||{}).length;
   if(any&&nextL&&b.dataset.kit!==nextL.id){const nb=b.cloneNode(false);nb.id='startBtn';nb.className=b.className;nb.dataset.kit=nextL.id;nb.textContent='Continue: '+nextL.name;nb.addEventListener('click',()=>go('lesson',nextL.id));b.replaceWith(nb);}
   let sub=document.querySelector('.hero .hero-sub');if(!sub){sub=document.createElement('div');sub.className='hero-sub';const bx=document.querySelector('.hero .btnrow');if(bx)bx.after(sub);}
   const st=PATS.filter(p=>S.studied[p.id]).length,rm=(S.rm&&S.rm.n)||0;sub.innerHTML='<span><b>'+st+'</b>/ '+PATS.length+' patterns</span><span><b>'+rm+'</b>real ECGs read</span><span><b>'+dayStreak()+'</b>day streak</span>';}
@@ -9510,7 +9538,7 @@ function cuFinish(){const E=CE;if(!E||E.done)return;cuStop();
 let cuSaveT=0;
 function cuConfPush(correct,chosen){if(!PAT[correct]||!PAT[chosen])return;const a=cuConf();a.push([Date.now(),correct,chosen]);if(a.length>3000)S.conf=a.slice(-3000);}
 document.addEventListener('click',e=>{try{const b=e.target.closest&&e.target.closest('.opt');if(!b||b.disabled)return;
-  const chosen=b.dataset.ans||b.dataset.rma||b.dataset.mxa;if(!chosen||!PAT[chosen])return;const par=b.parentElement;
+  if(b.closest('#qOpts'))return;const chosen=b.dataset.ans||b.dataset.rma||b.dataset.mxa;if(!chosen||!PAT[chosen])return;const par=b.parentElement;
   const grab=tries=>{const rs=[...par.querySelectorAll('.opt.right')].map(x=>x.dataset.ans||x.dataset.rma||x.dataset.mxa).filter(x=>x&&PAT[x]);
     if(!rs.length){if(tries<3)setTimeout(()=>grab(tries+1),80);return;}
     cuConfPush(rs.includes(chosen)?chosen:rs[0],chosen);clearTimeout(cuSaveT);cuSaveT=setTimeout(()=>{try{save();}catch(e2){}},400);};
@@ -9555,7 +9583,7 @@ function cuBuildWeek(host){const now=Date.now(),W=cuWeekData(now-7*DAY,now+1),P=
     else if(t.dataset.wcmp){const q=w._pairs[+t.dataset.wcmp];const D=synth(makeParams(PAT[q.a],Math.floor(Math.random()*1e6)));openCompare(D,PAT[q.a].name+' · teaching ECG',q.b);}
     else if(t.dataset.wnode)cuNode(t.dataset.wnode);});}
 function cuTrend(W,P){const d=Math.round(W.c/W.n*100)-Math.round(P.c/P.n*100);return d>2?'Accuracy up '+d+' points.':d<-2?'Accuracy down '+(-d)+' points.':'Accuracy steady.';}
-function cuSrcLine(src){const N={q:'quiz',s:'daily sessions',r:'reading room',x:'structured reads',e:'level exams',d:'ECG of the day',b:'benchmarks and boss fights',w:'warm-up',g:'super glue',f:'games',l:'differential drills',o:'other'};
+function cuSrcLine(src){const N={q:'quiz',s:'daily sessions',r:'reading room',x:'structured reads',e:'level exams',d:'ECG of the day',b:'benchmarks and boss fights',w:'warm-up',k:'re-checks',h:'repair sheets',m:'mock exams',p:'your own photos',u:'look-alike duels',c:'ER cases',a:'normal or not',t:'3-second reads',i:'spot the difference',g:'super glue',f:'games',l:'differential drills',o:'other'};
   const k=Object.keys(src).sort((a,b)=>src[b]-src[a]);const tot=k.reduce((a,x)=>a+(+src[x]||0),0);const aw=n=>n===1?'answer':'answers';
   if(k.length===1)return 'From '+tot+' '+(N[k[0]]||'other')+' '+aw(tot)+'.';
   return 'From '+tot+' '+aw(tot)+': '+k.map(x=>src[x]+' '+(N[x]||'other')).join(', ')+'.';}
@@ -9640,6 +9668,7 @@ function md_nonBuild(host){
     function answer(saidN){if(phase!=='ask')return;const ms=performance.now()-t0;run.times.push(ms);const it=cur;it.ms=ms;it.saidN=saidN;srcShow(it);
       const right_=saidN===it.normal;right.querySelectorAll('[data-a]').forEach(b=>{b.disabled=true;const isN=b.dataset.a==='n';if(isN===it.normal)b.classList.add('right');else if(isN===saidN)b.classList.add('wrong');});
       if(right_){run.ok++;run.streak++;run.best=Math.max(run.best,run.streak);}else{run.streak=0;run.miss.push(it);}
+      if(it.normal)en_log('nsr',right_,'a',ms,it.real);else if(!right_)en_log(it.id,false,'a',ms,it.real,'nsr');
       vib(right_?12:[30,40,30]);chime(right_);
       if(right_&&!it.normal){phase='fu';followUp(it);return;}
       phase='fb';const lab=it.real?realLab(it):md_qn(it.id);
@@ -9649,7 +9678,7 @@ function md_nonBuild(host){
     function followUp(it){const opts=md_opts(it.id,run.pool,run.r,4,it.D);it.opts=opts;const box=right.querySelector('.md-fu');
       box.innerHTML='<p class="eyebrow">Right · now say what is abnormal</p><div class="md-opts">'+opts.map((x,i)=>'<button class="opt" data-o="'+esc(x)+'"><span class="md-k">'+(i+1)+'</span>'+esc(md_qn(x))+'</button>').join('')+'</div>';
       box.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>pick(b.dataset.o));bar();}
-    function pick(x){if(phase!=='fu')return;const it=cur,ok=x===it.id;run.fuN++;if(ok)run.fuOk++;else run.miss.push(Object.assign({},it,{fuMiss:x}));it.fu=x;
+    function pick(x){if(phase!=='fu')return;const it=cur,ok=x===it.id;run.fuN++;if(ok)run.fuOk++;else run.miss.push(Object.assign({},it,{fuMiss:x}));it.fu=x;en_log(it.id,ok,'a',it.ms,it.real,x);
       right.querySelectorAll('[data-o]').forEach(b=>{b.disabled=true;if(b.dataset.o===it.id)b.classList.add('right');else if(b.dataset.o===x)b.classList.add('wrong');});
       phase='fb';vib(ok?12:[30,40,30]);chime(ok);
       const box=document.createElement('div');right.querySelector('.md-fu').appendChild(box);
@@ -9739,7 +9768,7 @@ function md_spotBuild(host){
       s2.innerHTML='<p class="eyebrow">Step 2 · What</p><h4 class="md-h4">What changed?</h4><div class="md-opts">'+opts.map((x,i)=>'<button class="opt" data-o="'+esc(x)+'"><span class="md-k">'+(i+1)+'</span>'+esc(md_qn(x))+'</button>').join('')+'</div>';
       s2.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>what(b.dataset.o));};
     function what(x){if(phase!=='what')return;phase='done';const ok=x===pr.t;side.querySelectorAll('[data-o]').forEach(b=>{b.disabled=true;if(b.dataset.o===pr.t)b.classList.add('right');else if(b.dataset.o===x)b.classList.add('wrong');});
-      st.n++;if(ok)st.ok++;st.leadPct+=pr.pct||0;save();vib(ok?12:[30,40,30]);chime(ok);
+      st.n++;if(ok)st.ok++;st.leadPct+=pr.pct||0;en_log(pr.t,ok,'i',0,0,x);save();vib(ok?12:[30,40,30]);chime(ok);
       const p=PAT[pr.t];const d=document.createElement('div');d.className='md-fb '+(ok?'ok':'no');
       d.innerHTML='<p><b>'+esc(pr.lab)+'</b> '+md_dchip(pr.t)+'</p><p>'+esc(p.sum||'')+'</p>'+((p.look||[]).length?'<ul class="bul">'+p.look.slice(0,3).map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+'<div class="btnrow"><button class="btn md-nx">Next pair →</button><button class="btn ghost md-ls">Lesson</button></div>';
       side.querySelector('.md-s2').appendChild(d);d.querySelector('.md-nx').onclick=round;d.querySelector('.md-ls').onclick=()=>go('lesson',pr.t);
@@ -9775,7 +9804,7 @@ function md_gestBuild(host){
     function hide(){phase='ask';cover.className='md-cover on';cover.innerHTML='<span>Hidden · name it</span>';const id=run.cur.id;const opts=md_opts(id,pool,r,4,run.cur.D);
       right.innerHTML='<p class="eyebrow">ECG '+(run.i+1)+' of 10</p><h3 class="md-h">What was it?</h3><div class="md-opts">'+opts.map((x,i)=>'<button class="opt" data-o="'+esc(x)+'"><span class="md-k">'+(i+1)+'</span>'+esc(md_qn(x))+'</button>').join('')+'</div>';
       right.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>ans(b.dataset.o));}
-    function ans(x){if(phase!=='ask')return;phase='fb';const id=run.cur.id,ok=x===id;if(ok)run.ok++;run.res.push({id,x,ok,D:run.cur.D});
+    function ans(x){if(phase!=='ask')return;phase='fb';const id=run.cur.id,ok=x===id;if(ok)run.ok++;run.res.push({id,x,ok,D:run.cur.D});en_log(id,ok,'t',st.sec*1000,0,x);
       right.querySelectorAll('[data-o]').forEach(b=>{b.disabled=true;if(b.dataset.o===id)b.classList.add('right');else if(b.dataset.o===x)b.classList.add('wrong');});
       cover.className='md-cover';vib(ok?12:[30,40,30]);chime(ok);try{v.set(run.cur.D,PAT[id].focus||[],md_qn(id));v.setFocus(true);}catch(e){}
       const d=document.createElement('div');d.className='md-fb '+(ok?'ok':'no');d.innerHTML='<p>'+esc((ok?'Yes: ':'It was ')+md_qn(id)+'.')+'</p><p class="note">'+esc(md_first((PAT[id].look||[])[0]||PAT[id].sum))+'</p><div class="btnrow"><button class="btn md-nx">'+(run.i<9?'Next flash →':'See results')+'</button></div>';
@@ -9860,7 +9889,7 @@ function md_casesBuild(host){
       '<div class="md-vit">'+[['HR',v.hr+'/min'],['BP',v.bp[0]+'/'+v.bp[1]],['SpO₂',v.sp+'%'],['Temp',v.tTxt||v.t.toFixed(1)+' °C'],['RR',v.rr+'/min']].map(x=>'<span><small>'+esc(x[0])+'</small><b>'+esc(x[1])+'</b></span>').join('')+'</div>','md-ecg');
     const vw=md_viewer(left,'12');vw.set(cs.D,[],'Case '+(i+1));
     const right=card(grid,'','md-side md-steps');
-    const res=[];let step=0;
+    const res=[];let step=0;const t0=Date.now();
     const steps=[
       {t:'1 · Read',q:'What does the ECG show?',opts:()=>md_opts(id,ids,r,4,cs.D).map(x=>[x,md_qn(x)]),ok:[id],why:(x,ok)=>(ok?'Yes: '+md_first((p.look||[])[0]||p.sum):'It is '+md_qn(id)+': '+md_first((p.look||[])[0]||p.sum))+(cs.reveal?' '+cs.reveal:'')},
       {t:'2 · Urgency',q:'How urgent is this?',opts:()=>MD_URG,ok:[dangerOf(id)].concat(MD_URG_ALT[id]||[]),why:()=>({red:'Act now: this can deteriorate within minutes.',amber:'Same day: needs attention and a plan before the patient leaves your care.',green:'Routine: benign or expected; document and follow up.'})[dangerOf(id)]},
@@ -9870,6 +9899,7 @@ function md_casesBuild(host){
       if(step>=steps.length)return end();const s=steps[step];const opts=s.opts();
       const d=document.createElement('div');d.className='md-ask';d.innerHTML='<p class="eyebrow">Step '+esc(s.t)+'</p><h3 class="md-h">'+esc(s.q)+'</h3><div class="md-opts">'+opts.map((o,k)=>'<button class="opt" data-o="'+esc(o[0])+'"><span class="md-k">'+(k+1)+'</span>'+esc(o[1])+'</button>').join('')+'</div>';right.appendChild(d);
       d.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const x=b.dataset.o,ok=s.ok.includes(x);const lab=(opts.find(o=>o[0]===x)||[0,x])[1];const best=(opts.find(o=>o[0]===s.ok[0])||[0,''])[1]||(MD_DISP.find(o=>o[0]===s.ok[0])||[0,s.ok[0]])[1];
+        if(step===0)en_log(id,ok,'c',Date.now()-t0,!!left.querySelector('.cs-real'),x);
         res.push({ok,lab,best,why:s.why(x,ok)});vib(ok?12:[30,40,30]);chime(ok);step++;render();});}
     function end(){const sc=res.filter(x=>x.ok).length;const prev=st.done[id];st.done[id]={best:Math.max(prev?prev.best:0,sc),last:dkey(),n:(prev?prev.n:0)+1};st.hist.push([dkey(),id,sc]);if(st.hist.length>80)st.hist.splice(0,st.hist.length-80);save();
       const d=document.createElement('div');d.className='md-fb '+(sc>=3?'ok':'no');d.innerHTML='<p><b>'+esc(sc+' of 4')+'</b> · '+esc(md_qn(id))+' '+md_dchip(id)+'</p><div class="btnrow"><button class="btn md-n">Next case →</button><button class="btn ghost md-l">All cases</button><button class="btn ghost md-ls">Lesson</button></div>';right.appendChild(d);
@@ -11577,8 +11607,8 @@ function rdBadges(){if(!S.badges||typeof S.badges!=='object')S.badges={};return 
 
 /* ---------- shared helpers ---------- */
 function rdShaky(){let best=null,acc=2;try{const wk=rdWeakPats(1);if(wk.length)return wk[0];}catch(e){}try{Object.keys(S.stats||{}).forEach(id=>{const s=S.stats[id];if(!rdOk(id)||!s||s.n<2)return;const a=s.c/s.n;if(a<acc){acc=a;best=id;}});}catch(e){}
-  if(best)return best;const nx=PATS.find(p=>!p.nq&&!(S.studied&&S.studied[p.id]));if(nx)return nx.id;const reds=PATS.filter(p=>!p.nq&&dangerOf(p.id)==='red');return (reds[rdRnd(reds.length)]||PATS[0]).id;}
-function rdOpts(pid){const p=PAT[pid];const o=[pid];
+  if(best)return best;const nx=cuNextLesson();if(nx&&!nx.nq)return nx.id;const reds=PATS.filter(p=>!p.nq&&dangerOf(p.id)==='red');return (reds[rdRnd(reds.length)]||PATS[0]).id;}
+function rdOpts(pid,D){if(typeof qzOpts==='function')try{const q=qzOpts(pid,{D});if(q&&q.length>=4)return q;}catch(e){}const p=PAT[pid];const o=[pid];
   shuffle((p.cx||[]).filter(rdOk)).forEach(x=>{if(o.length<3&&!o.includes(x))o.push(x);});
   shuffle(PATS.filter(x=>x.mod===p.mod&&!x.nq).map(x=>x.id)).forEach(x=>{if(o.length<4&&!o.includes(x))o.push(x);});
   shuffle(PATS.filter(x=>!x.nq).map(x=>x.id)).forEach(x=>{if(o.length<4&&!o.includes(x))o.push(x);});
@@ -12436,7 +12466,7 @@ function d3_answers(){
   let sig=log.length+':'+(log.length?log[log.length-1][0]:0);for(const k in st){const s=st[k];if(s)sig+=','+s.n;}
   if(d3_cache&&d3_cache.sig===sig)return d3_cache.a;
   const a=[],cnt={},ok={};
-  for(const r of log){if(!Array.isArray(r)||!PAT[r[1]]||r[5]==='n')continue;/* 'n' = family question (lane 6): not a read */const t=+r[0]||0;a.push({t,id:r[1],ok:r[2]?1:0,real:r[4]?1:0,src:r[5]||''});cnt[r[1]]=(cnt[r[1]]||0)+1;ok[r[1]]=(ok[r[1]]||0)+(r[2]?1:0);}
+  for(const r of log){if(!Array.isArray(r)||!PAT[r[1]]||r[5]==='n')continue;/* 'n' = family question (lane 6): not a read */const t=+r[0]||0;a.push({t,id:r[1],ok:r[2]?1:0,real:r[4]?1:0,src:r[5]||'',cf:r[6]||'',ch:r[7]||'',cued:r[8]?1:0});cnt[r[1]]=(cnt[r[1]]||0)+1;ok[r[1]]=(ok[r[1]]||0)+(r[2]?1:0);}
   const old=Date.now()-d3_OLD;
   for(const id in st){const s=st[id];if(!PAT[id]||!s)continue;const n=(+s.n||0)-(cnt[id]||0);if(n<=0)continue;let c=Math.max(0,Math.min(n,(+s.c||0)-(ok[id]||0)));
     for(let i=0;i<n;i++)a.push({t:old,id,ok:i<c?1:0,real:0,src:'stats'});}
@@ -12452,9 +12482,25 @@ function d3_score(ids,P){let n=0,w=0,wc=0,seen=0;const q=ids.filter(id=>d3_q(PAT
   return {n,seen,total:q.length,cov,acc,score:n>=3&&acc!=null?Math.round(100*acc*(.6+.4*cov)):null};}
 
 function d3_areas(){const P=d3_pstats();return d3_AREAS.map(A=>{const ids=PATS.filter(p=>d3_q(p)&&d3_areaOf(p.id)===A.id).map(p=>p.id);return Object.assign({id:A.id,name:A.name,short:A.short,ids},d3_score(ids,P));});}
+/* Can't-miss safety counts only ECGs read cold: the quiz (not a drill on one named pattern), daily sessions, benchmarks, mock
+   exams, the reading room's quick reads and ER cases; the first answer per pattern per day. Look-alike duels, games, repair
+   sheets, re-checks and self-graded reads do not count. */
+const d3_COLD=['q','m','s','b','r','c'];
+const d3_READY={win:124,miss:2,pats:45,benign:60,fa:.1}; /* 122 of 124 right means 95% certain of catching at least 95% */
+function d3_cold(r,now){return r.t<=now&&d3_COLD.includes(r.src)&&!r.cued&&!(r.src==='r'&&r.cf==='f');}
+/* exact one-sided 95% lower bound for c right of n */
+function d3_low(c,n){if(!n||!c)return 0;const m=n-c;const tail=p=>{let t=Math.pow(p,n),s=t;for(let k=1;k<=m;k++){t*=(n-k+1)/k*(1-p)/p;s+=t;}return s;};
+  let lo=1e-6,hi=1;for(let i=0;i<40;i++){const p=(lo+hi)/2;if(tail(p)>.05)hi=p;else lo=p;}return lo;}
 function d3_safety(asOf){const now=asOf||Date.now();const red=new Set(PATS.filter(p=>d3_q(p)&&dangerOf(p.id)==='red').map(p=>p.id));
-  const all=d3_answers().filter(r=>red.has(r.id)&&r.t<=now);const win=all.slice(-50);const seenIds=new Set(all.map(r=>r.id));
-  const caught=win.filter(r=>r.ok).length;const res={seen:win.length,caught,score:win.length>=3?Math.round(caught/win.length*100):null,patterns:seenIds.size,total:red.size,missed:[],trend:null};
+  const cold=d3_answers().filter(r=>d3_cold(r,now));const dk=new Set();
+  const all=cold.filter(r=>{if(!red.has(r.id))return false;const k=r.id+'|'+dkey(new Date(r.t));if(dk.has(k))return false;dk.add(k);return true;});
+  const win=all.slice(-d3_READY.win);const seenIds=new Set(all.map(r=>r.id));
+  const caught=win.filter(r=>r.ok).length;const res={seen:win.length,caught,score:win.length>=3?Math.round(caught/win.length*100):null,patterns:seenIds.size,total:red.size,missed:[],trend:null,win,
+    proven:win.length>=3?Math.floor(d3_low(caught,win.length)*100):null,real:win.filter(r=>r.real).length};
+  /* false alarms: a benign ECG read cold and called something that needs action now or the same day ("abnormal" in Normal or not) */
+  const ben=d3_answers().filter(r=>(d3_cold(r,now)||(r.src==='a'&&r.t<=now))&&d3_q(PAT[r.id])&&dangerOf(r.id)==='green'&&(r.ok||r.ch||r.src==='a')).slice(-120);
+  res.benign=ben.length;res.alarms=ben.filter(r=>!r.ok&&(r.src==='a'||(PAT[r.ch]&&dangerOf(r.ch)!=='green'))).length;
+  const R=d3_READY;res.ready=win.length>=R.win&&win.length-caught<=R.miss&&res.patterns>=Math.min(R.pats,red.size)&&res.benign>=R.benign&&res.alarms<=R.fa*res.benign;
   if(!asOf&&res.score!=null){const prev=d3_safety(now-7*DAY);if(prev.score!=null&&prev.seen<res.seen)res.trend=res.score-prev.score;}
   const m={};win.forEach(r=>{const e=m[r.id]||(m[r.id]={id:r.id,miss:0,n:0,last:0,lastOk:1});e.n++;if(!r.ok)e.miss++;if(r.t>=e.last){e.last=r.t;e.lastOk=r.ok;}});
   res.missed=Object.values(m).filter(e=>e.miss).sort((a,b)=>(a.lastOk-b.lastOk)||(b.last-a.last)).map(e=>Object.assign(e,{name:PAT[e.id].name}));
@@ -12479,31 +12525,33 @@ function d3_drillScope(sc){d3_mixPause(true);Q.only=null;Q.scope=sc;Q.cur=null;Q
 const d3_N={10:8,25:18,40:30};
 const D3M={on:false,paused:false,q:[],i:0,n:0,c:0,min:10,miss:[],req:{},cur:null,base:false};
 function d3_shuf(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+/* The mix is built like a shift: about 4 in 10 act-now ECGs, 2 in 10 normal or benign (so "normal" is a real answer), the rest the
+   patterns that are due or weak. Reviews that are due fill each part first, then misses, then patterns never read, then the least
+   accurate. About a third of the ECGs are real recordings (chosen when each one is shown, see nextQ below). */
 function d3_plan(min){min=d3_N[min]?min:10;const P=d3_pstats();const any=Object.keys(P).length>0;const N=any?d3_N[min]:10;
-  const used=new Set(),items=[];const add=(id,k)=>{if(!PAT[id]||!d3_q(PAT[id])||used.has(id))return false;used.add(id);items.push({id,k});return true;};
-  const realN=typeof nextRealQ==='function'?(min>=40?3:min>=25?2:1):0;
-  const cmN=Math.max(1,Math.round(N*.12));
+  const used=new Set(),items=[];let cap=any?Math.round(N*.35):N; /* patterns never read and never studied: about a third of a mix at most, unless nothing else is left */
+  const add=(id,k)=>{if(items.length>=N||!PAT[id]||!d3_q(PAT[id])||used.has(id))return false;if(k==='new'&&!S.studied[id]){if(cap<=0)return false;cap--;}used.add(id);items.push({id,k});return true;};
+  const take=(list,k,n)=>{let c=0;for(const id of list){if(c>=n)break;if(add(id,k))c++;}return c;};
+  const nRed=Math.max(1,Math.round(N*.38)),nBen=Math.max(1,Math.round(N*.22));
   let due=[];try{due=d3_shuf(dueIds().filter(id=>PAT[id]&&d3_q(PAT[id])));}catch(e){}
-  const dueN=Math.min(due.length,Math.round(N*.35));
-  due.slice(0,dueN).forEach(id=>add(id,'due'));
-  /* can't-miss: missed first, then unseen, then the least accurate */
-  const sf=d3_safety();const red=PATS.filter(p=>d3_q(p)&&dangerOf(p.id)==='red').map(p=>p.id);
-  const redOrder=sf.missed.map(e=>e.id).concat(d3_shuf(red.filter(id=>!P[id])),red.filter(id=>P[id]).sort((a,b)=>P[a].acc-P[b].acc));
-  let cm=0;for(const id of redOrder){if(cm>=cmN)break;if(add(id,'cm'))cm++;}
-  const rest=N-items.length-realN;
-  d3_weak(rest).forEach(id=>{if(items.length<N-realN)add(id,'weak');});
-  /* fill: unseen patterns, lowest tier first, one area at a time */
-  const pools=d3_AREAS.map(A=>d3_shuf(PATS.filter(p=>d3_q(p)&&d3_areaOf(p.id)===A.id&&!P[p.id]).map(p=>p.id)).sort((a,b)=>d3_tier(a)-d3_tier(b)));
-  let guard=0;while(items.length<N-realN&&guard++<400){let added=false;for(const pl of pools){if(items.length>=N-realN)break;while(pl.length){if(add(pl.shift(),'new')){added=true;break;}}}if(!added)break;}
-  /* still short (everything seen): least accurate seen patterns */
-  Object.keys(P).sort((a,b)=>P[a].acc-P[b].acc).forEach(id=>{if(items.length<N-realN)add(id,'weak');});
-  for(let i=0;i<realN;i++)items.push({id:'real',k:'real'});
-  const q=d3_shuf(items.slice());try{if(window.CITRUSPLAN&&CITRUSPLAN.today().light)q.sort((a,b)=>(b.k==='due')-(a.k==='due'));}catch(e){}if(q.length>1&&q[0].k==='cm'){const j=q.findIndex(x=>x.k!=='cm');if(j>0)[q[0],q[j]]=[q[j],q[0]];}
-  const cnt={due:0,weak:0,new:0,real:0,cm:0};items.forEach(x=>cnt[x.k]++);
+  const kind=id=>dangerOf(id);const seqIx={};try{cuSeq().forEach((id,i)=>seqIx[id]=i);}catch(e){}
+  const bySeq=a=>a.sort((x,y)=>(seqIx[x]==null?999:seqIx[x])-(seqIx[y]==null?999:seqIx[y]));const acc=a=>a.sort((x,y)=>P[x].acc-P[y].acc||P[x].last-P[y].last);
+  const ids=PATS.filter(d3_q).map(p=>p.id),unseen=c=>{const a=bySeq(ids.filter(id=>kind(id)===c&&!P[id]));return a.filter(id=>S.studied[id]).concat(a.filter(id=>!S.studied[id]));},seen=c=>acc(ids.filter(id=>kind(id)===c&&P[id]));
+  const sf=d3_safety();
+  let r=take(due.filter(id=>kind(id)==='red'),'due',nRed);
+  r+=take(sf.missed.filter(e=>!e.lastOk).map(e=>e.id),'cm',nRed-r);r+=take(unseen('red'),'new',nRed-r);take(seen('red'),'cm',nRed-r);
+  let g=take(due.filter(id=>kind(id)==='green'),'due',nBen);g+=take(unseen('green').slice(0,Math.ceil(nBen/2)),'new',nBen-g);g+=take(seen('green'),'ben',nBen-g);take(unseen('green'),'new',nBen-g);
+  /* a first baseline goes round every skill area once */
+  if(!any)d3_AREAS.forEach(A=>{if(!items.some(x=>d3_areaOf(x.id)===A.id))take(bySeq(ids.filter(id=>d3_areaOf(id)===A.id)),'new',1);});
+  take(due,'due',N);take(d3_weak(N),'weak',N);
+  take(unseen('amber'),'new',Math.max(1,Math.round(N*.2)));take(acc(Object.keys(P).filter(id=>PAT[id])),'weak',N);cap=N;take(bySeq(ids.filter(id=>!P[id])),'new',N);
+  const q=d3_shuf(items.slice());try{if(window.CITRUSPLAN&&CITRUSPLAN.today().light)q.sort((a,b)=>(b.k==='due')-(a.k==='due'));}catch(e){}
+  const cnt={due:0,weak:0,new:0,cm:0,ben:0};items.forEach(x=>cnt[x.k]++);
   return {q,cnt,N:items.length,base:!any,min};}
-function d3_planText(p){const c=p.cnt,o=[];if(p.base)o.push(c.new+c.weak+' across every area');else{if(c.due)o.push(c.due+' due');if(c.weak)o.push(c.weak+' weak-spot');if(c.new)o.push(c.new+' new');}
-  if(c.real)o.push(c.real+' real');if(c.cm)o.push(c.cm+' can’t-miss');return o.join(' · ');}
-function d3_startMix(min,base){const p=d3_plan(base?10:min);Object.assign(D3M,{on:true,paused:false,q:p.q,n0:p.q.length,i:0,n:0,c:0,min:p.min,miss:[],req:{},cur:null,base:p.base,t0:Date.now()});
+function d3_planText(p){const c=p.cnt,o=[];if(p.base)return p.N+' across every area, act-now and normal ones mixed in';
+  const w=c.weak+c.cm+c.ben;if(c.due)o.push(c.due+' due');if(w)o.push(w+' to strengthen');if(c.new)o.push(c.new+' new');return o.join(' · ')+' · about a third real';}
+function d3_startMix(min,base){const p=d3_plan(base?10:min);Object.assign(D3M,{on:true,paused:false,q:p.q,n0:p.q.length,i:0,n:0,c:0,r:0,min:p.min,miss:[],req:{},cur:null,base:p.base,t0:Date.now()});
+  try{loadReal().catch(()=>{});}catch(e){}
   Q.only=null;Q.exam=null;Q.cur=null;Q.scope='all';go('quiz');}
 function d3_mixPause(abandon){if(!D3M.on)return;D3M.on=false;D3M.paused=!abandon&&D3M.i<D3M.q.length;if(!Q.answered&&D3M.i>0)D3M.i--;d3_bar();}
 function d3_mixResume(){if(!D3M.paused)return;D3M.on=true;D3M.paused=false;Q.only=null;Q.exam=null;Q.cur=null;go('quiz');}
@@ -12526,7 +12574,10 @@ function d3_mixEnd(){D3M.on=false;D3M.paused=false;d3_bar();
 {const _nq=nextQ;nextQ=function(){
   if(!D3M.on||Q.exam||Q.only)return _nq.apply(this,arguments);
   if(D3M.i>=D3M.q.length){d3_mixEnd();return;}
-  const it=D3M.q[D3M.i++];D3M.cur=it;const sc=Q.scope;if(it.id==='real')Q.scope='real';
+  const it=D3M.q[D3M.i++];
+  /* a third real: whenever the real ones lag behind, this pattern is shown on a real recording if the library has one */
+  if(D3M.r<Math.ceil(D3M.i/3)&&PAT[it.id]){const ro=LAD.realFor(it.id);if(ro){D3M.r++;nextRealQ(ro,it.id);try{d3_bar();}catch(e){}return;}}
+  D3M.cur=it;const sc=Q.scope;if(it.id==='real')Q.scope='real';
   let r;try{r=_nq.apply(this,arguments);}finally{Q.scope=sc;D3M.cur=null;}
   try{d3_bar();}catch(e){}return r;};}
 {const _qp=quizPool;quizPool=function(){const it=D3M.cur;if(D3M.on&&it&&it.id!=='real'&&PAT[it.id]&&!Q.only&&!Q.exam)return [PAT[it.id]];return _qp.apply(this,arguments);};}
@@ -12556,12 +12607,20 @@ function d3_mixCard(){const min=d3_uiMin();const p=d3_plan(min);const last=S.d03
     '<p class="d3-mixline"><b>'+p.N+' ECGs</b> · '+esc(d3_planText(p))+'</p>'+
     (last?'<p class="note">Earlier today: '+last.c+' of '+last.n+' right.</p>':'')+
     '<div class="btnrow">'+(res||'')+'<button class="btn'+(res?' ghost':'')+'" data-d3start>'+(res?'New mix':'Start mix')+'</button></div>'+(alt.length?'<div class="d3-alt">'+alt.join('')+'</div>':'');}
+/* urgency called before naming (parts/86-engine.js): right calls on act-now ECGs */
+function d3_urg(){let n=0,ok=0;try{(mxS().log||[]).slice(-1500).forEach(r=>{if(Array.isArray(r)&&r[5]==='n'&&r[7]&&dangerOf(r[1])==='red'){n++;if(r[2])ok++;}});}catch(e){}return {n,ok};}
+function d3_safeNote(s){const R=d3_READY,u=d3_urg();
+  return '<p class="note">Caught '+s.caught+' of your last '+s.seen+' act-now ECGs read cold. That proves at least <b>'+s.proven+'%</b> with 95% certainty.</p>'+
+    '<ul class="bul d3-sl"><li>'+s.patterns+' of '+s.total+' act-now patterns met, '+s.real+' of these reads on real recordings</li>'+
+    '<li>'+(s.benign?s.alarms+' false alarm'+(s.alarms===1?'':'s')+' on '+s.benign+' normal or benign ECG'+(s.benign===1?'':'s'):'No normal or benign ECGs read cold yet')+'</li>'+
+    (u.n>=5?'<li>Called “act now” before naming it: '+u.ok+' of '+u.n+'</li>':'')+'</ul>'+
+    (s.ready?'<p class="d3-ok"><b>Ready.</b> You catch act-now ECGs reliably, without crying wolf.</p>':'<p class="note">Ready means '+(R.win-R.miss)+' of the last '+R.win+' caught, '+R.pats+' patterns met, and false alarms on no more than 1 in 10 of at least '+R.benign+' benign ECGs.</p>');}
 function d3_safeCard(){const s=d3_safety();
-  if(s.score==null)return '<div class="eyebrow">Can’t-miss safety</div><h2 class="d3-h">The ECGs that need action now</h2>'+d3_empty('','Your score counts how often you catch the '+s.total+' act-now patterns: STEMI and its equivalents, VT and VF, high-grade block, hyperkalaemia and more.');
+  if(s.score==null)return '<div class="eyebrow">Can’t-miss safety</div><h2 class="d3-h">The ECGs that need action now</h2>'+d3_empty('','Your score counts how often you catch the '+s.total+' act-now patterns when you read them cold: STEMI and its equivalents, VT and VF, high-grade block, hyperkalaemia and more.');
   const tr=s.trend?'<span class="d3-tr '+(s.trend>0?'up':'dn')+'">'+(s.trend>0?'▲':'▼')+Math.abs(s.trend)+' <small>vs last week</small></span>':'';
   const ms=s.missed.slice(0,5);
   return '<div class="eyebrow">Can’t-miss safety</div><div class="d3-big"><b class="mono">'+s.score+'<small>%</small></b>'+tr+'</div>'+
-    '<p class="note">Caught '+s.caught+' of your last '+s.seen+' act-now ECGs · '+s.patterns+' of '+s.total+' patterns seen</p>'+
+    d3_safeNote(s)+
     (ms.length?'<div class="d3-miss"><div class="eyebrow">Missed</div>'+ms.map(e=>'<div class="d3-mrow"><span><b>'+esc(e.name)+'</b><small>'+(e.lastOk?'missed '+e.miss+'×, last one right':'missed '+e.miss+'× · last read wrong')+'</small></span><button class="btn'+(e.lastOk?' ghost':'')+'" data-d3drill="'+e.id+'">Fix</button></div>').join('')+'</div>':'<p class="d3-ok">No misses in your recent act-now reads.</p>')+
     '<div class="btnrow"><button class="btn ghost" data-d3scope="danger">Drill all can’t-miss</button></div>';}
 function d3_readyCard(){const A=d3_areas();const lit=A.filter(a=>a.score!=null);
@@ -12579,7 +12638,7 @@ function d3_mapCard(){const C=d3_cells();const any=C.some(r=>r.some(c=>c.n>0));c
       '<button class="d3-cell '+(c.n?d3_band(c.score):'h0')+'" data-d3cell="'+c.area+'|'+c.tier+'" aria-label="'+esc(d3_AREAS[ri].name+', tier '+c.tier+': '+(c.score!=null?'score '+c.score:c.n?c.n+' reads, too few to score':'not read yet'))+'">'+(c.score!=null?c.score:c.n?'·':'')+'</button>').join('')).join('')+'</div>'+
     '<div class="d3-key"><span><i class="h1"></i>under 50</span><span><i class="h2"></i>50–74</span><span><i class="h3"></i>75+</span><span><i class="h0"></i>not yet</span></div>'+
     (cf.length?'<div class="d3-cf"><div class="eyebrow">Top mix-ups</div>'+cf.map(e=>'<div class="d3-mrow"><span><b>'+esc(PAT[e.a].name)+' ↔ '+esc(PAT[e.b].name)+'</b><small>'+e.n+'× confused</small></span><button class="tool" data-d3cmp="'+e.a+'|'+e.b+'" aria-label="Compare '+esc(PAT[e.a].name)+' with '+esc(PAT[e.b].name)+'">Compare</button><button class="btn ghost" data-d3drill="'+e.a+'">Drill</button></div>').join('')+'</div>':'');}
-function d3_footCard(){const nextL=PATS.find(p=>!S.studied[p.id]);const mod=nextL?(MODS.find(m=>m.id===nextL.mod)||{}).name:'';
+function d3_footCard(){const nextL=cuNextLesson();const mod=nextL?(MODS.find(m=>m.id===nextL.mod)||{}).name:'';
   let mock;if(CON.mock){const lm=d3_lastMock();mock='<button class="d3-line" data-d3c="mock"><span class="eyebrow">Mock exam</span><b>'+(lm?'Last taken '+esc(lm.d)+(lm.pct!=null?' · '+lm.pct+'%':''):'Not taken yet')+'</b><span class="note">Adaptive, can’t-miss weighted</span></button>';}
   else{const ex=(S.exams||[]).slice(-1)[0];const dd=ex&&ex.d&&/^\d{4}-\d\d-\d\d$/.test(ex.d)?ex.d.split('-').reverse().join('/'):'';mock='<button class="d3-line" data-d3exam><span class="eyebrow">Exam</span><b>'+(ex?'Last: '+ex.s+' of '+ex.n+(dd?' on '+dd:''):'20-ECG exam, not taken yet')+'</b><span class="note">8 can’t-miss + 12 mixed</span></button>';}
   return '<button class="d3-line" '+(nextL?'data-d3lesson="'+nextL.id+'"':'data-go="learn" disabled')+'><span class="eyebrow">Continue</span><b>'+(nextL?esc(nextL.name):'Every lesson studied')+'</b><span class="note">'+(nextL?esc(mod||'Next lesson'):'Revisit any module from Learn')+'</span></button>'+mock+
@@ -13638,13 +13697,17 @@ const LAD={
       if(P.tscale&&typeof P.tscale==='object'){const s={};for(const L in P.tscale)s[L]=typeof P.tscale[L]==='number'?1+(P.tscale[L]-1)*k:P.tscale[L];P.tscale=s;}}
     let D=synth(P);if(rung>=2)D=lad_noise(D,rung>=3?2:1,pat.id);return D;},
   realFor(id){try{if(!REAL||!REAL.byPat){if(typeof loadReal==='function')loadReal().catch(()=>{});return null;}
-    const rs=(REAL.byPat[id]||[]).filter(o=>realPrimary(o)===id);return rs.length?rs[Math.floor(Math.random()*rs.length)]:null;}catch(e){return null;}},
+    let rs=(REAL.byPat[id]||[]).filter(o=>realPrimary(o)===id&&!(o.ctx||[]).includes(id));const good=rs.filter(o=>o.q==null||o.q>=.6);if(good.length)rs=good;
+    if(navigator.onLine===false)rs=rs.filter(o=>o._D||o.b64||(typeof rl7Have==='function'&&rl7Have(o)));if(!rs.length)return null;
+    const sn=new Set(mxS().rseenAll||[]),st=(S.rm&&S.rm.seen)||{};const fresh=rs.filter(o=>!sn.has(o.id)&&!st[o.id]);
+    if(fresh.length)rs=fresh;else if(rs.length>1){const last=[...sn].slice(-25);const x=rs.filter(o=>!last.includes(o.id));if(x.length)rs=x;}
+    return rs[Math.floor(Math.random()*rs.length)];}catch(e){return null;}},
   text(area){const a=lad_S()[area]||{r:1,h:[]},r=this.get(area),h=Array.isArray(a.h)?a.h:[],ok=h.reduce((s,x)=>s+x,0);const m=MODS.find(x=>x.id===area);
     return {name:m?m.name:area,r,line:'step '+r+' of 4: '+LAD_TXT[r],sub:h.length?ok+' of your last '+h.length+' right'+(r<4?' · 8 of 10 moves you up':''):(r<4?'8 of your next 10 right moves you up':'')};},
   show(id){try{const host=$('qTitle')&&$('qTitle').closest('.qline');if(!host)return;let el=$('qLad');
     if(!el){el=document.createElement('p');el.id='qLad';el.className='note qz-lad';host.insertAdjacentElement('afterend',el);}
     if(Q.exam||!PAT[id]){el.hidden=true;return;}el.hidden=false;const t=this.text(this.area(id));
-    el.innerHTML='<b>'+esc(t.name)+'</b> · difficulty '+esc(t.line)+(t.sub?' <span class="muted">· '+esc(t.sub)+'</span>':'');}catch(e){}}
+    el.innerHTML='<b>'+esc(t.name)+'</b> · difficulty '+esc(t.line);}catch(e){}}
 };
 /* every quiz-style answer (quiz, differential drill) moves that area's ladder; exams do not */
 {const _rec=record;record=function(p,ok){_rec.apply(this,arguments);try{if(p&&!(typeof Q!=='undefined'&&Q.exam))LAD.hit(LAD.area(p.id),ok);}catch(e){}};}
@@ -13740,14 +13803,11 @@ function rd12_realDue(){if(Q.scope!=='due'||Q.exam||Q.only||Q.realRec||!Q.cur)re
   const o=L[Math.floor(Math.random()*L.length)];const tok=++rd12_tok,num=Q.num;
   decodeReal(o).then(D=>{if(tok!==rd12_tok||Q.num!==num||Q.answered||!Q.cur||Q.cur.id!==pid||Q.scope!=='due'||Q.realRec)return;
     const ok=o.pats.filter(p=>PAT[p]&&!PAT[p].nq);const pick=PAT[pid];Q.realRec=o;
-    const opts=[pid];shuffle((pick.cx||[]).filter(id=>PAT[id]&&!PAT[id].nq&&!ok.includes(id))).forEach(id=>{if(opts.length<3&&!opts.includes(id))opts.push(id);});
-    shuffle(PATS.filter(p=>p.mod===pick.mod&&!ok.includes(p.id)&&!p.nq).map(p=>p.id)).forEach(id=>{if(opts.length<4&&!opts.includes(id))opts.push(id);});
-    shuffle(PATS.filter(p=>!p.nq&&!ok.includes(p.id)).map(p=>p.id)).forEach(id=>{if(opts.length<4&&!opts.includes(id))opts.push(id);});
-    Q.opts=shuffle(opts);
+    try{ln_qClear();}catch(e){}Q.opts=qzOpts(pid,{exclude:ok});Q.t0=Date.now();void pick;
     $('qTitle').textContent='Due review · real ECG';$('qVig').hidden=true;$('qVig').innerHTML='<b>Patient</b><span>'+esc(o.info||'Details not given')+' · '+esc((RSRC[o.ds]||{}).short||o.ds)+'</span>';$('qHint').hidden=false;$('qHint').setAttribute('aria-pressed','false');
     $('qOpts').innerHTML=Q.opts.map((id,i)=>'<button class="opt" data-ans="'+esc(id)+'"><kbd>'+(i+1)+'</kbd><span>'+esc(qname(id))+'</span></button>').join('');
     $('qFb').innerHTML='';qv.setFocus(false);qv.showFocusBtn(false);qv.set(D,[],'Real ECG · due review');
-    rd12_recent.push(o.id);if(rd12_recent.length>6)rd12_recent.shift();try{bt_shownAt=Date.now();}catch(e){}
+    rd12_recent.push(o.id);if(rd12_recent.length>6)rd12_recent.shift();try{bt_shownAt=Date.now();}catch(e){}try{cf_arm();}catch(e){}
   }).catch(()=>{});}
 {const _nq=nextQ;nextQ=function(){const r=_nq.apply(this,arguments);try{rd12_realDue();}catch(e){}return r;};}
 

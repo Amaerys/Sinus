@@ -10,7 +10,9 @@
 var LEARN;
 const LN_OFF=[7,14,30,60,120];          /* re-checks fall due this many days after the mastery date (after 120: every 120 days) */
 const LN_GRACE=7;                        /* a due re-check can wait this many days; after that it counts as missed */
-const LN_RULE={acc:.85,n:15,days:3,win:20}; /* mastered: ≥85% over ≥15 answers on ≥3 days (the latest 20 answers since any drop) */
+/* mastered: ≥85% over ≥6 answers on ≥3 days (the latest 20 since any drop), the last 3 right. Was 15 answers: with honest spacing,
+   right answers on separate days say more than many on one day, and 160 patterns × 15 was out of reach. */
+const LN_RULE={acc:.85,n:6,days:3,win:20,last:3};
 const LN_LEECH={miss:4,days:14};         /* a leech: missed 4 or more times in the last 14 days */
 const LN_BAND={med:[12,2],high:[30,4]};  /* evidence band from answers and days: medium ≥12 answers on ≥2 days, high ≥30 on ≥4 */
 const LN_BAND_ALL={med:[40,3],high:[100,5]}; /* whole-record evidence (mock exam tier): medium ≥40 on ≥3 days, high ≥100 on ≥5 */
@@ -28,7 +30,8 @@ function ln_index(){let L=[];try{L=mxS().log||[];}catch(e){}
 function ln_rows(id,since){const R=ln_index()[id]||[];return since?R.filter(r=>(+r[0]||0)>since):R;}
 function ln_earnInfo(id,since){const R=ln_rows(id,since).slice(-LN_RULE.win);const n=R.length,c=R.filter(r=>r[2]).length;
   const days=new Set(R.map(r=>dkey(new Date(+r[0]||0)))).size;const acc=n?c/n:0;
-  return {n,c,acc,days,ok:n>=LN_RULE.n&&acc>=LN_RULE.acc-1e-9&&days>=LN_RULE.days,last:R.length?+R[R.length-1][0]:0};}
+  const tail=R.slice(-LN_RULE.last).every(r=>r[2]);
+  return {n,c,acc,days,tail,ok:n>=LN_RULE.n&&acc>=LN_RULE.acc-1e-9&&days>=LN_RULE.days&&tail,last:R.length?+R[R.length-1][0]:0};}
 /* due from the start of the local day, so a re-check is open the whole day */
 function ln_due(m){const d=new Date(m.base||m.at||0);d.setHours(0,0,0,0);d.setDate(d.getDate()+LN_OFF[Math.max(0,Math.min(LN_OFF.length-1,m.step||0))]);return d.getTime();}
 /* bring one pattern up to date: a missed re-check drops it to solid; enough evidence makes it mastered */
@@ -53,6 +56,7 @@ function ln_info(id,now){now=now||Date.now();const m=ln_mS()[id];let base=0;try{
 function ln_goal(e){const bits=[];if(e.n<LN_RULE.n)bits.push((LN_RULE.n-e.n)+' more answer'+(LN_RULE.n-e.n===1?'':'s'));
   if(e.n&&e.acc<LN_RULE.acc)bits.push('accuracy of 85% (now '+Math.round(e.acc*100)+'%)');
   if(e.days<LN_RULE.days)bits.push('practice on '+(LN_RULE.days-e.days)+' more day'+(LN_RULE.days-e.days===1?'':'s'));
+  if(!bits.length&&!e.tail)bits.push('three right answers in a row');
   return bits.length?'Mastered after '+bits.join(', ')+'.':'Mastered on your next answer.';}
 function ln_stateLine(id){const I=ln_info(id);
   if(I.state==='mastered'){const k=I.step;const txt=I.dueNow?'Re-check due now'+(I.overdue?' ('+ln_days(I.overdue)+' over)':'')+'; take it by '+ln_dmy(I.lastDay)+' to keep it mastered':'Next re-check '+ln_dmy(I.due)+' (day '+LN_OFF[k]+' of 7, 14, 30, 60, 120)';return {cls:'m',label:'Mastered',txt};}
@@ -76,7 +80,7 @@ let ln_goalId=null;
   return r;};}
 {const _bp=cuBuildPath;cuBuildPath=function(host){try{ln_evalAll();}catch(e){}const r=_bp.apply(this,arguments);try{ln_pathMarks(host);}catch(e){}return r;};}
 function ln_pathMarks(host){const due=new Set(ln_dueChecks());
-  host.querySelectorAll('.cu-legend').forEach(l=>{const p=l.parentNode&&l.parentNode.querySelector('p.note');if(p&&/Mastered: 90%/.test(p.textContent))p.textContent='Solid: 80% or more over at least 5 answers. Mastered: 85% or more over at least 15 answers on 3 or more days; it then needs a short no-hint re-check at 7, 14, 30, 60 and 120 days, and a missed or failed re-check takes it back to solid. Each tier ends with a 15-ECG exam; 80% certifies it.';});
+  host.querySelectorAll('.cu-legend').forEach(l=>{const p=l.parentNode&&l.parentNode.querySelector('p.note');if(p&&/Mastered: 90%/.test(p.textContent))p.textContent='Solid: 80% or more over at least 5 answers. Mastered: 85% or more over at least '+LN_RULE.n+' answers on 3 or more days, the last three right; it then needs a short no-hint re-check at 7, 14, 30, 60 and 120 days, and a missed or failed re-check takes it back to solid. Each tier ends with a 15-ECG exam; 80% certifies it.';});
   host.querySelectorAll('.cu-n[data-cu]').forEach(b=>{const id=b.dataset.cu;if(due.has(id)&&!b.querySelector('.ln-rc')){const i=document.createElement('i');i.className='ln-rc';i.title='Mastery re-check due';i.textContent='↻';b.appendChild(i);b.setAttribute('aria-label',(b.getAttribute('aria-label')||'')+', re-check due');}});
   const side=host.querySelector('.cu-sum');if(side&&due.size&&!host.querySelector('.ln-pathdue')){const d=document.createElement('div');d.className='ln-pathdue';d.innerHTML='<p class="note"><b>'+due.size+' mastery re-check'+(due.size===1?'':'s')+' due</b> · ↻ on the map. A short no-hint check keeps each one mastered.</p><button class="btn ghost" data-ln-go="recheck">Start re-checks</button>';side.appendChild(d);}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-ln-check],[data-ln-repair],[data-ln-go]');if(!b)return;try{kitClose();}catch(e2){}
@@ -91,9 +95,7 @@ if(typeof READY!=='undefined'&&READY){
   const _ar=READY.areas,_sf=READY.safety;
   READY.areas=function(){const A=_ar.apply(this,arguments);let ans=[];try{ans=READY.answers();}catch(e){}
     return A.map(a=>{const ids=new Set(a.ids||[]);const ev=ln_ev(ans.filter(r=>ids.has(r.id)));return Object.assign(a,{band:ev.band,evidence:ev});});};
-  READY.safety=function(){const s=_sf.apply(this,arguments);let ans=[];try{ans=READY.answers();}catch(e){}
-    const red=new Set(PATS.filter(p=>!p.nq&&dangerOf(p.id)==='red').map(p=>p.id));const win=ans.filter(r=>red.has(r.id)&&r.t<=Date.now()).slice(-50);
-    const ev=ln_ev(win);return Object.assign(s,{band:ev.band,evidence:ev});};
+  READY.safety=function(){const s=_sf.apply(this,arguments);const ev=ln_ev(s.win||[]);return Object.assign(s,{band:ev.band,evidence:ev});};
   READY.evidence=function(){let ans=[];try{ans=READY.answers();}catch(e){}return ln_ev(ans,LN_BAND_ALL);};
   READY.band=(n,days)=>ln_band(n,days);
 }
@@ -120,7 +122,7 @@ function ln_bandsIn(v){
 function ln_homeNeed(v){const due=ln_dueChecks();let el=$('lnHomeNeed');
   if(!due.length){if(el)el.remove();return;}
   const mix=v.querySelector('.d3-mix');if(!mix)return;if(!el){el=document.createElement('div');el.id='lnHomeNeed';el.className='ln-hneed';mix.appendChild(el);}
-  el.innerHTML='<p class="note"><b>'+due.length+' mastery re-check'+(due.length===1?'':'s')+' due:</b> '+due.slice(0,3).map(id=>esc(PAT[id].name)).join(', ')+(due.length>3?' and '+(due.length-3)+' more':'')+'.</p><button class="btn ghost" data-ln-go="recheck">Re-check now</button>';}
+  el.innerHTML='<p class="note"><b>'+due.length+' mastery re-check'+(due.length===1?'':'s')+' due:</b> a short check with no hints keeps '+(due.length===1?'it':'each one')+' mastered.</p><button class="btn ghost" data-ln-go="recheck">Re-check now</button>';}
 try{let ln_moq=0;const vl=$('v-learn');if(vl)new MutationObserver(()=>{if(ln_moq)return;ln_moq=1;requestAnimationFrame(()=>{ln_moq=0;try{ln_ringBands();const h=$('d3Home');if(h&&!h.hidden&&!h.querySelector('[data-ln-band]'))ln_homeBands();else if(h&&!h.hidden&&ln_dueChecks().length&&!$('lnHomeNeed'))ln_homeNeed(h);}catch(e){}});}).observe(vl,{childList:true,subtree:true});}catch(e){}
 try{const sbd=$('sheetBody');if(sbd)new MutationObserver(()=>{try{if(sbd.querySelector('.d3-ra:not([data-ln-band]),.d3-big:not([data-ln-band])'))ln_bandsIn(sbd);}catch(e){}}).observe(sbd,{childList:true});}catch(e){}
 {const _rl=renderLearn;renderLearn=function(){const r=_rl.apply(this,arguments);try{ln_evalAll();ln_homeBands();ln_needs();}catch(e){}return r;};}
