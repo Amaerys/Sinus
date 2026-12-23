@@ -7368,13 +7368,13 @@ Object.assign(ENRICH,{
 /* ================= REAL ECG LIBRARY ================= */
 const RSRC={};let REAL=null,REALP=null;
 function loadReal(){if(REALP)return REALP;
-  REALP=fetch('real/index.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(j=>{REAL=j;Object.assign(RSRC,j.src||{});REAL.byPat={};
+  REALP=fetch('real/index.json',{cache:'no-cache'}/* the list must match the files on the site: never an old stored copy */).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(j=>{REAL=j;Object.assign(RSRC,j.src||{});REAL.byPat={};
     j.recs.forEach((o,i)=>{o._i=i;(o.pats||[]).forEach(p=>{if(PAT[p])(REAL.byPat[p]=REAL.byPat[p]||[]).push(o);});});return j;}).catch(e=>{REALP=null;throw e;});
   return REALP;}
 const LKEY={i:'I',ii:'II',iii:'III',avr:'aVR',avl:'aVL',avf:'aVF',v1:'V1',v2:'V2',v3:'V3',v4:'V4',v5:'V5',v6:'V6'};
 function leadKey(n){const k=LKEY[String(n).toLowerCase()];return k||n;}
 const RCH={};
-function loadChunk(ch){if(!RCH[ch])RCH[ch]=fetch('real/'+ch+'.json').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(j=>{REAL.recs.forEach(o=>{if(o.ch===ch&&j[o.id]&&!o._D)o.b64=j[o.id];});return true;}).catch(e=>{delete RCH[ch];throw e;});return RCH[ch];}
+function loadChunk(ch){if(!RCH[ch])RCH[ch]=fetch('real/'+ch+'.json').then(r=>{if(!r.ok){if(r.status===404)loadChunk.old=1;throw new Error('HTTP '+r.status);}return r.json();}).then(j=>{REAL.recs.forEach(o=>{if(o.ch===ch&&j[o.id]&&!o._D)o.b64=j[o.id];});return true;}).catch(e=>{delete RCH[ch];throw e;});return RCH[ch];}
 function decodeReal(o){if(o._D){rlTouch(o);return Promise.resolve(o._D);}if(!o._P)o._P=decodeReal0(o).finally(()=>{delete o._P;});return o._P;}
 async function decodeReal0(o){if(!o.b64&&o.ch){await loadChunk(o.ch);if(!o.b64){delete RCH[o.ch];await loadChunk(o.ch);}}
   const bin=Uint8Array.from(atob(o.b64),c=>c.charCodeAt(0));
@@ -10124,7 +10124,7 @@ const HM_PATMAP={
   antlat:{terr:['sept','ant','lat'],art:['ladp']},infpost:{terr:['inf','post'],art:['rcam','lcx']},
   rvmi:{terr:['inf','rv'],art:['rcap']},subendo:{terr:['sept','ant','lat'],art:['lm']},
   lbbb:{cond:['lbb']},rbbb:{cond:['rbb']},lad:{cond:['laf']},lpfb:{cond:['lpf']},bifasc:{cond:['rbb','laf']},rbbblpfb:{cond:['rbb','lpf']},
-  trifasc:{cond:['rbb','laf','avn']},ratebbb:{cond:['lbb']},afbbb:{cond:['rbb']},ivcd:{cond:['purk']},
+  trifasc:{cond:['rbb','laf','avn']},ratebbb:{cond:['lbb']},afbbb:{cond:['lbb']},ivcd:{cond:['purk']},
   avb1:{cond:['avn']},mob1:{cond:['avn']},avb21:{cond:['avn','his']},mob2:{cond:['his']},hgavb:{cond:['his']},chb:{cond:['his']},
   sapause:{cond:['sa']},saexit:{cond:['sa']},sss:{cond:['sa']},sbrady:{cond:['sa']},
   junc:{cond:['avn']},accjunc:{cond:['avn']},pjc:{cond:['avn']},svt:{cond:['avn']},
@@ -12910,7 +12910,7 @@ window.addEventListener('offline',()=>{rl7Cache();});
   }catch(e){r=_rp();}RL7.last=r;return r;};}
 {const _rn=rmNext;rmNext=async function(){RL7.last=undefined;const vw=$('rmViewer');if(vw)vw.hidden=false;
   try{await _rn.apply(this,arguments);}catch(e){RM.ans=true;$('rmOpts').innerHTML='<div class="btnrow"><button class="btn" data-rl7retry>Try another ECG</button></div>';
-    $('rmQ').innerHTML='<p class="note">'+(navigator.onLine===false?'You are offline and this real ECG is not saved on this device. Save all real ECGs for offline in Settings, or try another one.':'Could not load this real ECG. Check your connection and try another one.')+'</p>';$('rmFb').innerHTML='';return;}
+    $('rmQ').innerHTML='<p class="note">'+(navigator.onLine===false?'You are offline and this real ECG is not saved on this device. Save all real ECGs for offline in Settings, or try another one.':loadChunk.old?'The real ECG library was updated while Sinus was open. Close Sinus fully and open it again.':'Could not load this real ECG. Check your connection and try another one.')+'</p>';$('rmFb').innerHTML='';return;}
   if(RL7.last===null){RM.o=null;RM.ans=true;$('rmCtx').innerHTML='';$('rmFb').innerHTML='';if(vw)vw.hidden=true;
     if(navigator.onLine===false)$('rmQ').innerHTML='<p class="note">You are offline, and none of the ECGs in this filter are saved on this device. Choose another filter, or save all real ECGs for offline in Settings when you are back online.</p>';}};}
 document.addEventListener('click',e=>{if(e.target.closest('[data-rl7retry]'))rmNext();});
