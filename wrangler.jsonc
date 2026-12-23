@@ -1,0 +1,6 @@
+{
+  // Cloudflare Worker "sinus" (sinus.citrusgrove.dev): serves the files in site/ as they are
+  "name": "sinus",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./site", "not_found_handling": "404-page" }
+}

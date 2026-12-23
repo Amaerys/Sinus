@@ -1,16 +1,8 @@
-# Sinus — ECG trainer
+# Sinus
+ECG learning app. Live at sinus.citrusgrove.dev.
 
-Sinus is an installable web app for learning to read ECGs:
-- animated physiology
-- 124 patterns
-- more than 1,000 real ECGs from open databases
-- a 12-week plan
-- a reading room, a machine-read pipeline and a bedside monitor
+- `site/`: the finished app, exactly what Cloudflare serves. A push to `main` puts it live.
+- `site/real/`: 6,348 real ECGs from open databases (sources and licences are shown in the app).
+- `app/`: the source it is built from. See `app/README.md`.
 
-**Install:** open the site in Chrome on Android, then tap **Install** (or ⋮ → *Add to Home screen*). On iPhone, open it in Safari and use Share → *Add to Home Screen*.
-
-It works offline after the first visit. You can save the whole real-ECG library on the device in Settings → *Save all real ECGs for offline*. Your progress stays in the browser on your device; to move it to another device, use Settings → *Copy backup*.
-
-The real recordings come from open-licence PhysioNet databases. Each recording shows its source and licence in the app.
-
-This site is built from a single source file (`index.html`). The service worker (`sw.js`) caches the app shell and the real-ECG chunks, and updates only when you tap **Update**.
+To go back to an earlier version: Cloudflare, Worker `sinus`, Deployments, pick the earlier one, Rollback.

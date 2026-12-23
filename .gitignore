@@ -1,0 +1,7 @@
+app/dist/
+app/real-src
+app/.check.js
+app/.gate.log
+__pycache__/
+node_modules/
+.wrangler/

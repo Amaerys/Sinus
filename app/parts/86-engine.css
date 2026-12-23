@@ -1,0 +1,8 @@
+.cf-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cf-opts .ln-fb{min-height:52px;justify-content:center;font-weight:600}
+.cf-box.said{padding-block:8px}
+.cf-box.said .ln-fq{margin:0}
+.cf-res{margin:0;font-weight:600}
+.cf-res.ok{color:var(--good,var(--accent))}
+.d3-sl{margin:6px 0}
+#qOpts[hidden]{display:none!important}
