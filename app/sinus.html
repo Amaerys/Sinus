@@ -12594,7 +12594,7 @@ function d3_mixEnd(){D3M.on=false;D3M.paused=false;d3_bar();
   try{d3_bar();}catch(e){}return r;};}
 {const _qp=quizPool;quizPool=function(){const it=D3M.cur;if(D3M.on&&it&&it.id!=='real'&&PAT[it.id]&&!Q.only&&!Q.exam)return [PAT[it.id]];return _qp.apply(this,arguments);};}
 {const _rec=record;record=function(p,ok){const r=_rec.apply(this,arguments);
-  try{if(D3M.on&&!Q.exam&&!Q.only&&p){D3M.n++;if(ok)D3M.c++;else{D3M.miss.push(p.id);if(!D3M.req[p.id]&&Object.keys(D3M.req).length<Math.max(2,Math.ceil(D3M.n0/2))){D3M.req[p.id]=1;D3M.q.splice(Math.min(D3M.q.length,D3M.i+2),0,{id:p.id,k:'again'});}}d3_bar();}}catch(e){}
+  try{if(D3M.on&&!Q.exam&&!Q.only&&p){D3M.n++;if(ok)D3M.c++;else{D3M.miss.push(p.id);if(!D3M.base&&!D3M.req[p.id]&&Object.keys(D3M.req).length<Math.max(2,Math.ceil(D3M.n0/2))){D3M.req[p.id]=1;D3M.q.splice(Math.min(D3M.q.length,D3M.i+2),0,{id:p.id,k:'again'});}}d3_bar();}}catch(e){}
   return r;};}
 {const _go=go;go=function(v){try{if(D3M.on&&v!=='quiz')d3_mixPause(false);}catch(e){}return _go.apply(this,arguments);};}
 try{const qs=$('qScope');if(qs)qs.addEventListener('click',e=>{if(e.target.closest('[data-scope]')&&D3M.on)d3_mixPause(true);},true);}catch(e){}
