@@ -17,7 +17,7 @@ function ls_why(id){try{const w=WHY[id];if(w&&w.length)return w[0];}catch(e){}co
 const LS_LEADS=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6'];
 function ls_say(text,act){const b=document.querySelector('#lStudio .hp-say');if(b){b.textContent=text;}const h=document.querySelector('#lStudio .hp-heart');
   if(h&&act){h.setAttribute('class','hp-heart hp-'+act);void h.getBoundingClientRect();h.classList.add('hp-go');}}
-function ls_herring(id){const p=PAT[id];if(!p||!p.look||p.look.length<2)return null;
+function ls_herring(id){const p=PAT[id];if(!p||!p.look||p.look.length<2||['rad','infant','bifasc','sgarbossa','pacedmi','sbrady','sapause','saexit','sss','svt','hgavb','pasys','subtleinf','rvmi','inf','dual','loc','finevf','hypok','hypocalc','hcm','lvh','athlete','tca','vt','svtab','pe','rvh','cnst','alternans','lrev','dextro','avb21','abig','subendo'].includes(id))return null;
   const alikes=((ENRICH[id]||[])[1]||[]).filter(a=>PAT[a]&&PAT[a].look&&PAT[a].look.length);
   for(const a of alikes){const own=new Set(p.look.map(x=>x.toLowerCase()));const cand=PAT[a].look.find(x=>!own.has(x.toLowerCase()));
     if(cand){const two=p.look.slice(0,2);

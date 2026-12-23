@@ -42,7 +42,7 @@ function ln_fmtTyped(p){const o=$('qOpts');
   o.innerHTML='<form class="ln-type" autocomplete="off"><label class="a11y-vh" for="lnType">Your diagnosis</label><input id="lnType" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="e.g. atrial fibrillation, or AF"><button class="btn" type="submit">Check</button><button type="button" class="tool" data-ln-mc>Show the choices</button></form><div class="ln-tmsg" aria-live="polite"></div>';
   const f=o.querySelector('form'),inp=o.querySelector('#lnType'),msg=o.querySelector('.ln-tmsg');
   f.addEventListener('submit',e=>{e.preventDefault();if(Q.answered)return;const r=ln_resolve(inp.value);
-    if(r.id){let ok=r.id===p.id;try{if(!ok&&typeof qzAmbig==='function'&&qzAmbig(r.id,p.id)){ok=true;r.forgiven.push('a close equivalent of '+p.name);}}catch(err){}
+    if(r.id){let ok=r.id===p.id;try{if(!ok&&typeof qzAmbig==='function'&&qzAmbig(r.id,p.id)&&dangerOf(r.id)===dangerOf(p.id)&&actOf(r.id)===actOf(p.id)){ok=true;r.forgiven.push('a close equivalent of '+p.name);}}catch(err){}
       LN_Q.typed={text:inp.value,id:r.id,forgiven:r.forgiven};answer(ok?p.id:r.id,null);return;}
     if(r.amb){const a=r.amb.filter(x=>PAT[x]);if(a.length<=4){msg.innerHTML='<p class="note">“'+esc(inp.value)+'” fits more than one pattern. Which did you mean?</p><div class="ln-amb">'+a.map(x=>'<button type="button" class="tool" data-ans="'+x+'">'+esc(PAT[x].name)+'</button>').join('')+'</div>';LN_Q.typed={text:inp.value,forgiven:['you picked from '+a.length+' close names']};}
       else msg.innerHTML='<p class="note">“'+esc(inp.value)+'” fits '+a.length+' patterns. Be more specific, for example the territory or the type.</p>';return;}

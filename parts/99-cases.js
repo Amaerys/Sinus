@@ -24,7 +24,7 @@
       (REAL?Promise.resolve():loadReal()).then(()=>{const o=pick();if(!o)return;return decodeReal(o).then(R=>{if(!host.isConnected)return;
         _set.call(v,R,(PAT[id].focus||[]).filter(l=>l!=='R'),(label||'')+' · real recording');
         if(!host.querySelector('.cs-real')){const n=document.createElement('p');n.className='note cs-real';const S=RSRC[o.ds]||{};
-          n.textContent='Real recording of this pattern ('+(S.short||o.ds)+' '+o.rec+(o.info?', '+o.info:'')+'), not this patient’s own ECG.';host.appendChild(n);}});}).catch(()=>{});};
+          n.textContent='Real recording of this pattern ('+(S.short||o.ds)+' '+o.rec+(o.info?', '+o.info:'')+'), not this patient’s own ECG: its rate can differ from the vitals.';host.appendChild(n);}});}).catch(()=>{});};
     return v;};
   {const _b=md_casesBuild;md_casesBuild=function(host){_b.apply(this,arguments);try{
     const sw=document.createElement('label');sw.className='set-tog cs-sw';sw.innerHTML='<span>Use real ECGs<small>When a good real recording of the case’s pattern exists, the case shows it.</small></span><input type="checkbox"'+(realOn()?' checked':'')+'>';
@@ -32,8 +32,8 @@
     try{CON.cases.build=md_casesBuild;}catch(e){}}
   /* 3 */
   function pairs(){const out=[];const seen=new Set();
-    (typeof DUELS!=='undefined'?DUELS:[]).forEach(d=>{if(PAT[d.d]&&PAT[d.m]&&!PAT[d.d].nq&&!PAT[d.m].nq){const k=[d.d,d.m].sort().join('|');if(!seen.has(k)){seen.add(k);out.push([d.d,d.m,d.t||[]]);}}});
-    Object.keys(ENRICH).forEach(a=>((ENRICH[a]||[])[1]||[]).forEach(b=>{if(PAT[a]&&PAT[b]&&!PAT[a].nq&&!PAT[b].nq){const k=[a,b].sort().join('|');if(!seen.has(k)){seen.add(k);out.push([a,b,[]]);}}}));
+    (typeof DUELS!=='undefined'?DUELS:[]).forEach(d=>{if(PAT[d.d]&&PAT[d.m]&&!PAT[d.d].nq&&!PAT[d.m].nq&&!qzAmbig(d.d,d.m)){const k=[d.d,d.m].sort().join('|');if(!seen.has(k)){seen.add(k);out.push([d.d,d.m,d.t||[]]);}}});
+    Object.keys(ENRICH).forEach(a=>((ENRICH[a]||[])[1]||[]).forEach(b=>{if(PAT[a]&&PAT[b]&&!PAT[a].nq&&!PAT[b].nq&&!qzAmbig(a,b)){const k=[a,b].sort().join('|');if(!seen.has(k)){seen.add(k);out.push([a,b,[]]);}}}));
     return out;}
   async function ecgOf(id,seed){try{if(!REAL)await loadReal();const L=((REAL&&REAL.byPat[id])||[]).filter(o=>(o.q||0)>=.9&&(o.leads||[]).length>=12);if(L.length){const o=L[seed%L.length];return {D:await decodeReal(o),real:true};}}catch(e){}
     return {D:synth(makeParams(PAT[id],seed)),real:false};}

@@ -216,7 +216,7 @@ const LN_SYN={
  lowvolt:['low voltage','small complexes'],hypothermia:['Osborn waves','J waves','Osborn','hypothermia'],ber:['BER','early repolarisation','early repolarization','benign early repol'],
  hyperkstemi:['pseudo STEMI hyperkalaemia','hyperkalaemic pseudoinfarction'],lvaneurysm:['LV aneurysm','ventricular aneurysm'],hcm:['HCM','HOCM','hypertrophic cardiomyopathy'],
  digoxin:['digoxin effect','dig effect','reverse tick','Salvador Dali'],prwp:['PRWP','poor R wave progression'],pseudovt:['artefact','artifact','pseudo VT','tremor artefact'],
- lrev:['limb lead reversal','arm lead reversal','LA RA reversal','lead reversal'],lalr:['LA LL reversal','left arm left leg reversal','LA RL swap','left arm right leg reversal'],dextro:['dextrocardia'],
+ lrev:['limb lead reversal','arm lead reversal','LA RA reversal','lead reversal'],lalr:['LA RL reversal','LA RL swap','left arm right leg reversal'],dextro:['dextrocardia'],
  paced:['VVI','ventricular pacing','V paced','paced rhythm'],dual:['DDD','dual chamber','AV paced','dual chamber pacing'],aai:['AAI','atrial pacing','atrially paced'],pacedmi:['MI in paced rhythm','Sgarbossa paced','STEMI in paced rhythm'],
  pmt:['PMT','endless loop tachycardia','pacemaker tachycardia'],loc:['loss of capture','failure to capture','non capture'],undersense:['undersensing','failure to sense'],ftp:['failure to pace','oversensing','pacing failure'],
  infant:['baby ECG','normal infant','neonatal ECG','paediatric ECG'],juvT:['juvenile T','persistent juvenile T','juvenile T waves'],athlete:['athlete heart','athletes heart','athletic ECG'],

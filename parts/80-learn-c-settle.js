@@ -24,9 +24,9 @@ function ln_sgSetup(host){const st={a:[null,null,null],skip:false};LN_ST.sg=st;
     const s=e.target.closest('[data-ln-sgskip]');if(s){st.skip=!st.skip;s.setAttribute('aria-pressed',String(st.skip));if(st.skip){$('sgs').value='';$('sge').value='';}$('sgs').dispatchEvent(new Event('input',{bubbles:true}));}});
   c.addEventListener('input',e=>{if(e.target&&(e.target.id==='sgs'||e.target.id==='sge')&&e.target.value!==''&&st.skip){st.skip=false;const s=c.querySelector('[data-ln-sgskip]');if(s)s.setAttribute('aria-pressed','false');}ln_sgPost();});
   $('sg1').dispatchEvent(new Event('input',{bubbles:true}));}
-function ln_sgPost(){const st=LN_ST.sg,sgr=$('sgr');if(!st||!sgr)return;const S1=+$('sgs').value,E=+$('sge').value;const ratio=$('sgs').value!==''&&$('sge').value!==''&&S1>0?E/S1:null;
+function ln_sgPost(){const st=LN_ST.sg,sgr=$('sgr');if(!st||!sgr)return;const S1=+$('sgs').value,E=+$('sge').value;const ratio=$('sgs').value!==''&&$('sge').value!==''&&S1>0?(E>=1?E/S1:0):null;
   const R=ln_sgEval(st.a,ratio,st.skip);sgr.dataset.lnSettled=R.settled?'1':'0';
-  if(!R.settled)sgr.innerHTML=ln_stBox('No verdict yet','Answer Yes or No for each criterion, and measure the deepest S and its ST elevation (or tap “No discordant ST elevation to measure”). '+R.open+' item'+(R.open===1?'':'s')+' open · original score could still be '+R.lo+' to '+R.hi+' points.');}
+  if(!R.settled)sgr.innerHTML=ln_stBox('No verdict yet','Answer Yes or No for each criterion, and measure S and ST elevation in the lead where the ST looks biggest for its S (or tap “No discordant ST elevation to measure”). '+R.open+' item'+(R.open===1?'':'s')+' open · original score could still be '+R.lo+' to '+R.hi+' points.');}
 ln_stWrap('sgarb',ln_sgSetup);
 
 /* ---- 2. LVH & RVH criteria (the same rules as tk_lvhBuild, evaluated at both extremes) ---- */
