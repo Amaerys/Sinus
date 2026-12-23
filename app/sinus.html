@@ -2784,10 +2784,7 @@ html.px #sySet .sy-dot{border-radius:0;animation:none}
 
 <header class="top">
   <div class="wrap hrow">
-    <button class="brand" data-go="learn" aria-label="Sinus home">
-      <svg viewBox="0 0 38 22" aria-hidden="true"><path d="M1 14h7l2-3 2 3h3l2 2 3-15 3 19 2-6h3l3-4 3 4h3" fill="none" stroke="#e8620c" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>
-      <b>Sinus</b>
-    </button>
+    <div class="brand"><button type="button" data-lp="logo" aria-label="Play the Sinus logo"></button><button type="button" data-lp="name" data-go="learn" aria-label="Sinus, home"><b>Sinus</b></button></div>
     <nav class="tabs gnav" id="topnav" aria-label="Sections"></nav>
     <div class="me" aria-live="polite">
       <button class="icb gtop" id="gTop" hidden aria-label="Sync now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.3 4L20 15M20 20v-5h-5"/></svg><span></span></button>
@@ -8188,7 +8185,7 @@ function openSettings(){const u=uiS();const kb=storeKB();const errs=(S.errs||[])
   $('rstBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase everything (copy a backup first)';return;}save.blocked=true;try{Object.keys(localStorage).filter(k=>/^(sinus|kit_)/i.test(k)||k===KEY).forEach(k=>localStorage.removeItem(k));}catch(x){}try{indexedDB.deleteDatabase&&['sinus','sinus-casebook','sinusCB','sinus-photos'].forEach(n=>indexedDB.deleteDatabase(n));}catch(x){}location.reload();});}
 function redrawAll(){try{[lv,qv,mv,labv].forEach(v=>v&&v.redraw());}catch(e){}}
 /* ---- stability ---- */
-const APPVER='2026.12.29';
+const APPVER='2026.12.30';
 function migrate(){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!obj(S))S={};S.v=S.v||1;['stats','studied','srs'].forEach(k=>{if(!obj(S[k]))S[k]={};Object.keys(S[k]).forEach(id=>{const e=S[k][id];if(k==='studied'?e==null:!obj(e))delete S[k][id];});});Object.keys(S.stats).forEach(id=>{const e=S.stats[id];e.n=+e.n||0;e.c=+e.c||0;});Object.keys(S.srs).forEach(id=>{const e=S.srs[id];e.due=+e.due||0;});if(!obj(S.meas))S.meas={n:0,c:0};['xp','best','streak'].forEach(k=>{S[k]=Math.max(0,Math.round(+S[k]||0));});['mx','exams','cal','glue','round','tools','labs','play','est','teach','why','badges','ui'].forEach(k=>{if(k in S&&!obj(S[k]))delete S[k];});if(S.days&&!Array.isArray(S.days))S.days=[];if(S.v<2){S.v=2;}stFix(S);}
 /* stFix(o): type-check the deeper parts of a state object, repair in place, return the list of problems found (WP04).
    migrate() repairs silently; the backup restore (#bkGo) refuses a backup that has any problem. */
@@ -12710,7 +12707,7 @@ function d3_click(e){const t=e.target.closest('button');if(!t||t.disabled)return
 /* wrap renderLearn: build everything as before (hidden), then the dashboard; keep the hero animation off while hidden */
 {const _rl=renderLearn;renderLearn=function(){if(d3_isOn())heroOn=true;const r=_rl.apply(this,arguments);try{d3_render();}catch(e){console.error(e);try{logErr('home: '+((e&&e.message)||e));}catch(e2){}}return r;};}
 /* tapping the Home tab or brand returns to the dashboard */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-grp="home"],.brand[data-go="learn"]');if(b&&d3_off){d3_off=false;}},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-grp="home"],.brand [data-go="learn"]');if(b&&d3_off){d3_off=false;}},true);
 D3HOME={on:d3_isOn,set:b=>{d3_off=!b;if(!$('v-learn').hidden)renderLearn();},render:()=>{try{d3_render();}catch(e){}},mix:D3M,startMix:min=>d3_startMix(min||d3_uiMin())};
 /* lane 2: internals the calm Home (parts/40-home.js) reuses; read-only use */
 D3HOME.x={N:d3_N,plan:d3_plan,planText:d3_planText,drill:d3_drill,drillScope:d3_drillScope,resume:d3_mixResume,cellSheet:d3_cellSheet,safeCard:d3_safeCard,readyCard:d3_readyCard,mapCard:d3_mapCard,footCard:d3_footCard,click:d3_click,lastMock:d3_lastMock,readToday:d3_readToday,greet:d3_greet,dmy:d3_dmy,uiMin:d3_uiMin,base:()=>d3_startMix(10,true),classic:()=>{d3_off=true;heroOn=false;renderLearn();}};

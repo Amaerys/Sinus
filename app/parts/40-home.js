@@ -155,7 +155,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('#sheetBody .h2-d
   if(Object.keys(d).some(k=>/^d3/.test(k))){closeSheet();const X=h2_X();if(X)X.click(e);}});
 /* tapping the Home tab or brand returns to the calm Home */
 /* (the tab bar's own handler runs first and has already drawn Home, so draw again once both flags are reset) */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-grp="home"],.brand[data-go="learn"]');if(!b)return;h2_full=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-grp="home"],.brand [data-go="learn"]');if(!b)return;h2_full=false;
   setTimeout(()=>{try{if(!$('v-learn').hidden)D3HOME.render();}catch(x){}},0);},true);
 
 /* ---- wide-screen board ---- */

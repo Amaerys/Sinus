@@ -8,7 +8,7 @@
 const SIG={seen:0,busyT:0};
 /* 15/12/2026: the mark is now the owner's pick from the logo rounds (E2): a natural roll of ECG paper, the strip feeding
    out to the right and an orange stylus inking one beat. Classes: mk-strip, mk-ink (pathLength 100), mk-flat, mk-pen, seg (the
-   red nib), mk-roll. States on <html>: sig-intro (once on open, or a tap on the logo), sig-sync (the pen keeps writing),
+   red nib), mk-roll. States on <html>: sig-intro (once on open), sig-sync (the pen keeps writing),
    sig-beat (one fresh beat after a right answer), sig-flat (a failed sync: the trace goes flat for a moment). */
 function sigMark(cls){
   return '<svg class="sig-mark'+(cls?' '+cls:'')+'" viewBox="0 0 100 100" aria-hidden="true" focusable="false">'+
@@ -19,7 +19,7 @@ function sigMark(cls){
     '<g class="mk-roll"><ellipse class="roll" cx="23" cy="65" rx="13" ry="20"/><ellipse class="layer" cx="23" cy="65" rx="8.8" ry="13.6"/><path class="layer" d="M23 58V45.6"/><ellipse class="core" cx="23" cy="65" rx="4.8" ry="7.4"/><ellipse class="hole" cx="23" cy="65" rx="2.2" ry="3.4"/></g></svg>';}
 function sig_brand(){try{document.querySelectorAll('.brand').forEach(b=>{if(b.querySelector('.sig-mark'))return;
   b.classList.add('sig-brand');const t=b.querySelector('b');const w=document.createElement('span');w.innerHTML=sigMark();
-  b.insertBefore(w.firstChild,t||b.firstChild);});}catch(e){}}
+  const L=b.querySelector('[data-lp="logo"]');if(L)L.replaceChildren(w.firstChild);else b.insertBefore(w.firstChild,t||b.firstChild);});}catch(e){}}
 SIG.busy=function(on){const h=document.documentElement;clearTimeout(SIG.busyT);h.classList.toggle('sig-sync',!!on);
   if(on)SIG.busyT=setTimeout(()=>h.classList.remove('sig-sync'),90000);};
 SIG.flat=function(){const h=document.documentElement;if(!lk_motion())return;h.classList.add('sig-flat');clearTimeout(SIG.flatT);SIG.flatT=setTimeout(()=>h.classList.remove('sig-flat'),1600);};
@@ -38,9 +38,9 @@ SIG.seen=sig_lastT();
     const exam=(typeof Q!=='undefined'&&Q.exam)||e[5]==='e'||(typeof MX!=='undefined'&&MX.mode==='exam');
     if(fresh===1&&e[2]===1&&!exam&&Date.now()-e[0]<5000)SIG.beat();}}catch(x){}return r;};}
 sig_brand();
-/* the opening act, once per launch, and again on a tap of the logo */
+/* the opening act, once per launch */
 setTimeout(()=>{try{if(!navigator.webdriver)SIG.intro();}catch(e){}},350);
-document.addEventListener('click',e=>{try{if(e.target.closest('.brand .sig-mark'))SIG.intro();}catch(x){}});
+/* a press on the logo plays its act: logoplay.js */
 {let raf=0;try{new MutationObserver(()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(document.querySelector('.brand:not(.sig-brand)'))sig_brand();});}).observe(document.body,{childList:true,subtree:true});}catch(e){}}
 window.SINUS_SIG={beat:()=>SIG.beat(),busy:on=>SIG.busy(on),flat:()=>SIG.flat(),intro:()=>SIG.intro(),mark:sigMark};
 if(navigator.webdriver)window.SINUS_SIG.quizKey=()=>{try{return Q.realRec?Q.realRec.pats[0]:Q.cur&&Q.cur.id;}catch(e){return null;}};
