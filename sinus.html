@@ -8329,7 +8329,7 @@ document.addEventListener('click',e=>{if(KIT.swallow){KIT.swallow=false;e.preven
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.lchip,.tcell,.rm-stats,.mr-stats,.streak,#botnav,canvas'))e.preventDefault();});
 
 /* answer feedback: haptic + optional chime whenever an option is marked right/wrong anywhere in the app */
-new MutationObserver(ms=>{for(const m of ms){const el=m.target;if(m.attributeName!=='class'||!el.classList||!el.classList.contains('opt'))continue;if(el.classList.contains('right')&&el.dataset.kitR!=='1'&&!el.parentNode.querySelector('.opt.wrong')){el.dataset.kitR='1';vib(12);chime(true);}else if(el.classList.contains('wrong')&&el.dataset.kitW!=='1'){el.dataset.kitW='1';vib([20,40,20]);chime(false);}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
+new MutationObserver(ms=>{for(const m of ms){const el=m.target;if(m.attributeName!=='class'||!el.classList||!el.classList.contains('opt'))continue;if(el.classList.contains('right')&&el.dataset.kitR!=='1'&&el.parentNode&&!el.parentNode.querySelector('.opt.wrong')){el.dataset.kitR='1';vib(12);chime(true);}else if(el.classList.contains('wrong')&&el.dataset.kitW!=='1'){el.dataset.kitW='1';vib([20,40,20]);chime(false);}}}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});
 
 /* ---------- swipe the reading-room feedback card: → got it / next, ← missed, ↓ partly ---------- */
 let SWP=null;
