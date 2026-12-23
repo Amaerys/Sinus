@@ -3265,6 +3265,18 @@ html.paper .toast{border:1.5px solid var(--ink-line)}
 .cs-duel{display:grid;gap:12px}
 @media (max-width:900px){.cs-pair{grid-template-columns:1fr}}
 
+/* ===== parts/99-solo.css ===== */
+/* 23/12/2026: the notch was counted twice in the installed app on an iPhone (the header was pushed down by it AND padded by it, so the
+   first lines of every page sat hidden under the header). The header now starts at the very top and is padded once. */
+header.top,html.is-app header.top{top:0;padding-top:env(safe-area-inset-top,0px)}
+/* someone with only Sinus on one phone (parts/99-solo.js) sees nothing about the owner's other apps */
+html.solo .lk-ho,html.solo #clSet,html.solo #soloYzOld,html.solo .ds-row[data-k="Drive sync"],html.solo .ds-row[data-k="Google Drive"],html.solo .ds-row[data-k="Weekly Claude review"],html.solo .ds-row[data-k="Devices"],html.solo .ds-row[data-k="Backups"]{display:none!important}
+.solo-fold{display:none!important}
+.solo-t{display:flex;width:100%;justify-content:space-between;gap:10px;align-items:center;min-height:44px;padding:0;border:0;background:none;font:600 15px var(--f-body);color:var(--fg);text-align:left}
+.solo-in{margin:12px 0 16px}.solo-in ol{margin:8px 0 10px;padding-left:22px;display:grid;gap:8px}.solo-in li{padding-left:2px}
+.solo-tour{position:fixed;inset:0;z-index:90;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px))}
+.solo-tour .card{max-width:460px;margin:0 auto}
+
 /* APP-CSS-END */
 </style>
 
@@ -8670,7 +8682,7 @@ function openSettings(){const u=uiS();const kb=storeKB();const errs=(S.errs||[])
   $('rstBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase everything (copy a backup first)';return;}save.blocked=true;try{Object.keys(localStorage).filter(k=>/^(sinus|kit_)/i.test(k)||k===KEY).forEach(k=>localStorage.removeItem(k));}catch(x){}try{indexedDB.deleteDatabase&&['sinus','sinus-casebook','sinusCB','sinus-photos'].forEach(n=>indexedDB.deleteDatabase(n));}catch(x){}location.reload();});}
 function redrawAll(){try{[lv,qv,mv,labv].forEach(v=>v&&v.redraw());}catch(e){}}
 /* ---- stability ---- */
-const APPVER='2026.12.25';
+const APPVER='2026.12.26';
 function migrate(){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!obj(S))S={};S.v=S.v||1;['stats','studied','srs'].forEach(k=>{if(!obj(S[k]))S[k]={};Object.keys(S[k]).forEach(id=>{const e=S[k][id];if(k==='studied'?e==null:!obj(e))delete S[k][id];});});Object.keys(S.stats).forEach(id=>{const e=S.stats[id];e.n=+e.n||0;e.c=+e.c||0;});Object.keys(S.srs).forEach(id=>{const e=S.srs[id];e.due=+e.due||0;});if(!obj(S.meas))S.meas={n:0,c:0};['xp','best','streak'].forEach(k=>{S[k]=Math.max(0,Math.round(+S[k]||0));});['mx','exams','cal','glue','round','tools','labs','play','est','teach','why','badges','ui'].forEach(k=>{if(k in S&&!obj(S[k]))delete S[k];});if(S.days&&!Array.isArray(S.days))S.days=[];if(S.v<2){S.v=2;}stFix(S);}
 /* stFix(o): type-check the deeper parts of a state object, repair in place, return the list of problems found (WP04).
    migrate() repairs silently; the backup restore (#bkGo) refuses a backup that has any problem. */
@@ -13474,7 +13486,7 @@ renderFlags=function(){const F=Array.isArray(S.flags)?S.flags:[];if(!F.length)re
 function rl7Export(){const F=(Array.isArray(S.flags)?S.flags:[]).filter(f=>f&&f.rec);const ov={};F.forEach(f=>{if(f.reason==='dup'||f.reason==='noisy'||f.reason==='lead')ov[f.rec]=Object.assign(ov[f.rec]||{},{hide:true});});
   Object.entries(S.realOv||{}).forEach(([k,v])=>{ov[k]=Object.assign(ov[k]||{},v);});
   const out={app:'Sinus',kind:'real-ecg-label-flags',made:dmy(new Date()),flags:F,suggestedOverrides:ov,format:'real/overrides.json takes {id:{pats:[…],primary:"id",ctx:[…],hide:true,note:""}}'};
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='sinus-label-flags-'+dmy(new Date()).replace(/\//g,'-')+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);toast('Exported '+F.length+' flag'+(F.length===1?'':'s')+'.');}catch(e){toast('Export is not available here.');}}
+  try{soloFile(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),'sinus-label-flags-'+dmy(new Date()).replace(/\//g,'-')+'.json');toast('Exported '+F.length+' flag'+(F.length===1?'':'s')+'.');}catch(e){toast('Export is not available here.');}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-rflagexp]')){rl7Export();return;}const u=e.target.closest('[data-rl7unhide]');if(u){rl7SetLocal(u.dataset.rl7unhide,{hide:null});toast('Back in your practice.');try{renderPlan();}catch(x){}}});
 
 /* ---- library wording, short strips, casebook tags, machine read ---- */
@@ -13739,7 +13751,7 @@ async function ph_export(){const list=await ph_all(true);if(!list.length){toast(
   toast('Preparing '+list.length+' photos…');
   try{const out=[];for(const r of list){out.push({id:r.id,added:r.added,upd:r.upd,pats:r.pats,date:r.date,set:r.set,rep:r.rep,conf:r.conf,w:r.w,h:r.h,img:await ph_b64(r.img),th:r.th?await ph_b64(r.th):''});}
     const blob=new Blob([JSON.stringify({kind:'sinus-photos',v:1,exported:ph_dmy(Date.now()),n:out.length,photos:out})],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sinus-my-ecgs-'+ph_dmy(Date.now()).replace(/\//g,'-')+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
+    soloFile(blob,'sinus-my-ecgs-'+ph_dmy(Date.now()).replace(/\//g,'-')+'.json');}
   catch(e){toast('Export failed.');}}
 async function ph_import(f){let j;try{j=JSON.parse(await f.text());}catch(e){toast('That is not a Sinus photo file.');return;}
   if(!j||j.kind!=='sinus-photos'||!Array.isArray(j.photos)){toast('That is not a Sinus photo file.');return;}
@@ -15876,11 +15888,11 @@ function syHtml(){
   if(!c){const old=syGet(SYK)||{};const kind=old.kindUi||old.kind||'drive';
     const pick='<div class="seg sy-kind">'+[['drive','Google Drive'],['github','GitHub']].map(k=>'<button class="tool" data-sykind="'+k[0]+'" aria-pressed="'+(kind===k[0])+'">'+k[1]+'</button>').join('')+'</div>';
     if(kind==='drive')return '<div class="eyebrow">Sync across devices</div><p class="note">Keep your progress the same on phone, tablet and PC. Choose where the sync file lives: your Google Drive (in a hidden app folder that only Sinus can open) or a private GitHub repository.</p>'+pick+
-      '<p class="note">One tap: sign in with your Google account and Sinus syncs through your Drive, with the same Google project as Citrus, Orange and Yuzu. Do the same on each device.</p>'+
+      '<p class="note">One tap: sign in with your Google account and Sinus syncs through your Drive'+(solo()?'. Google opens only for accounts that the owner of Sinus has added; without that, use a backup file.':', with the same Google project as Citrus, Orange and Yuzu. Do the same on each device.')+'</p>'+
       (SY_GOK?'':'<p class="note"><b>Google sign-in only works in the Sinus app.</b> This copy runs inside claude.ai, which blocks Google’s sign-in window. Open the app (and install it from there), sign in once, and your progress syncs to every device. Here you can use GitHub instead.</p>')+
       '<details class="sy-how"><summary>Advanced: use a different Google client ID</summary><label class="sy-f"><span>Google OAuth client ID</span><input id="syClient" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com" value="'+esc(old.client||SY_GCLIENT)+'"></label><p class="note">Leave as is unless you made your own. It must list <span class="mono">https://sinus.citrusgrove.dev</span> in its authorised JavaScript origins.</p></details>'+
       (SY_GOK?'<div class="btnrow"><button class="btn" id="syGoog">Sign in with Google</button></div>':'<div class="btnrow"><a class="btn" href="https://sinus.citrusgrove.dev/" target="_blank" rel="noopener">Open the Sinus app</a></div>')+'<p class="note sy-msg" id="syMsg" role="status"></p>'+
-      '<p class="note">Google permissions: Sinus can see your Drive so it can read your Citrus plan and send cards to Yuzu; it only writes inside its own folder, Yuzu’s inbox and the hand-off folder. The sync file sits in a hidden app-data folder. The sign-in is kept only on this device.</p>';
+      (solo()?'':'<p class="note">Google permissions: Sinus can see your Drive so it can read your Citrus plan and send cards to Yuzu; it only writes inside its own folder, Yuzu’s inbox and the hand-off folder. The sync file sits in a hidden app-data folder. The sign-in is kept only on this device.</p>');
     return '<div class="eyebrow">Sync across devices</div><p class="note">Keep your progress the same on phone, tablet and PC through a private GitHub repository that only you can see. Nothing is sent anywhere else.</p>'+pick+
       '<details class="sy-how"><summary>How to set it up (5 minutes, once)</summary><ol class="bul sy-steps">'+
       '<li>Sign in at github.com (a free account is fine).</li>'+
@@ -16515,7 +16527,7 @@ const DATACARD=(function(){const rows=[],states=[];const L={saved:0,waiting:1,of
   function inner(){const s=current();
     const rs=[devRow(),syncRow(),bkRow(),devsRow()].concat(rows.map(f=>{try{return f();}catch(e){return null;}})).filter(r=>r&&r.k);
     return '<div class="eyebrow">Your data</div><p class="ds-say" data-lv="'+esc(s.level)+'">'+esc(s.text)+(s.retryAt?' Next try at '+esc(hm(s.retryAt))+'.':'')+'</p>'+
-      '<dl class="ds-rows">'+rs.map(r=>'<div class="ds-row" data-s="'+esc(r.s||'ok')+'"><dt>'+esc(r.k)+'</dt><dd>'+esc(r.v==null?'':r.v)+'</dd></div>').join('')+'</dl>';}
+      '<dl class="ds-rows">'+rs.map(r=>'<div class="ds-row" data-k="'+esc(r.k)+'" data-s="'+esc(r.s||'ok')+'"><dt>'+esc(r.k)+'</dt><dd>'+esc(r.v==null?'':r.v)+'</dd></div>').join('')+'</dl>';}
   function refresh(){const el=document.getElementById('dsCard');if(el)el.innerHTML=inner();}
   function mount(sb){if(!sb||sb.querySelector('#dsCard'))return;const sec=document.createElement('div');sec.className='set-sec ds-card';sec.id='dsCard';sec.setAttribute('aria-live','polite');
     const head=sb.querySelector('.sh-head');if(head)head.after(sec);else sb.prepend(sec);sec.innerHTML=inner();
@@ -19335,6 +19347,92 @@ document.addEventListener('click',e=>{const host=$('lStudio');if(!host||!host.co
   if(!h){h=document.createElement('div');h.className='card ls-card';h.id='lStudio';const after=document.querySelector('#v-lesson #lViewer + .btnrow')||$('lViewer');after.after(h);}
   ls_render(id||curLesson);}catch(e){}return r;};}
 window.SINUS_STUDIO={render:id=>ls_render(id),line:id=>hpLine(id),herring:id=>ls_herring(id)};
+
+/* ===== parts/99-solo.js ===== */
+/* ================= ONE PERSON, ONE PHONE (23/12/2026): Sinus for a colleague =================
+   solo() is true for someone who started Sinus from nothing on or after this version and has not connected sync. The owner's devices
+   already hold progress, so nothing changes there. A solo user sees no Citrus, Claude, reasoning-app or Drive wording, gets a
+   backup FILE (an iPhone's share sheet, Save to Files) with a reminder on Home, and a "Cards for Yuzu" file in place of the Drive inbox.
+   The mark is a device key, 'sinus_solo': it is never part of the progress, so it never travels by sync or backup.
+   An iPhone's Home Screen app has its own storage: what is done in Safari does not move into it, so in an iPhone's browser the
+   welcome tour waits behind "put Sinus on your Home Screen". Test: tests/solo.mjs. */
+const SOLO_K='sinus_solo';
+const soloIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const soloGet=()=>{try{return JSON.parse(localStorage.getItem(SOLO_K)||'null');}catch(e){return null;}};
+const soloSet=o=>{try{localStorage.setItem(SOLO_K,JSON.stringify(Object.assign(soloGet()||{},o)));}catch(e){}};
+const soloSynced=()=>{try{const c=JSON.parse(localStorage.getItem('sinus_sync')||'null');return !!(c&&(c.client||c.token));}catch(e){return false;}};
+function solo(){return !!soloGet()&&!soloSynced();}
+function soloClass(){document.documentElement.classList.toggle('solo',solo());}
+/* nothing saved here before (neither store holds anything): a new user */
+(function mark(n){
+  if(S_LOAD!=='none'||soloGet()||soloSynced()){soloClass();return;}
+  const st=DEVSTORE.state();if(!st.ready&&n<40){setTimeout(()=>mark(n+1),100);return;}
+  if(!st.restored)soloSet({at:Date.now()});soloClass();
+})(0);
+
+/* Every file leaves through here: an iPhone gets the share sheet, since a download inside a Home Screen app opens a page that cannot be closed. */
+async function soloFile(blob,name){
+  if(soloIos()&&navigator.canShare){
+    for(const [n,type] of [[name,blob.type],...(/json/.test(blob.type)?[[name+'.txt','text/plain']]:[])]){
+      const f=new File([blob],n,{type});if(!navigator.canShare({files:[f]}))continue;
+      try{await navigator.share({files:[f]});return 'shared';}catch(e){if(e&&e.name==='AbortError')return '';break;}}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000);return 'saved';}
+async function soloBackup(){const how=await soloFile(new Blob([JSON.stringify(S)],{type:'application/json'}),'sinus-backup-'+dkey()+'.json');
+  if(!how)return;soloSet({bk:Date.now(),bkN:soloN()});toast('Backup saved. Keep it somewhere safe.');try{DATACARD.refresh();}catch(e){}try{renderLearn();}catch(e){}}
+const soloN=()=>Object.values(S.stats||{}).reduce((a,x)=>a+(+x.n||0),0);
+
+/* Home: a quiet reminder once there is something to lose */
+HOME2.addNeed(()=>{if(!solo()||(soloIos()&&!APP.standalone()))return null;const g=soloGet()||{},n=soloN();
+  if((g.later||0)>Date.now()||n-(g.bkN||0)<30||(g.bk&&Date.now()-g.bk<14*864e5))return null;
+  return [{score:3.2,title:'Keep a copy of your progress',sub:'It lives on this phone only. A small file brings it back on a new phone.',action:{label:'Save',run:soloBackup}}];});
+DATACARD.addRow(()=>{if(!solo())return null;const g=soloGet()||{};return {k:'Backup file',v:g.bk?'last saved '+DEVSTORE.fmt(g.bk):'none saved yet. Save one now and then: your progress is on this device only.',s:g.bk?'ok':'warn'};});
+
+/* iPhone in Safari: install first, then start */
+const soloSteps='<ol><li>Tap <b>Share</b> (the square with an arrow). No Share button? Tap <b>•••</b> first.</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open Sinus from its new icon and start there.</li></ol>';
+const soloMustInstall=()=>solo()&&soloIos()&&!APP.standalone()&&!(soloGet()||{}).web;
+{const _t=d17Tour;let tries=0;d17Tour=function(force){
+  if(!force&&S_LOAD==='none'&&!soloGet()&&!DEVSTORE.state().ready&&tries++<20){setTimeout(()=>d17Tour(false),150);return;}   /* still finding out whether this person is new */
+  if(!force&&!uiS().tour&&soloMustInstall()){if(document.getElementById('soloIn'))return;
+    const ov=document.createElement('div');ov.id='soloIn';ov.className='solo-tour';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-labelledby','soloInH');
+    ov.innerHTML='<div class="card solo-in"><div class="eyebrow">First</div><h2 class="ch" id="soloInH">Put Sinus on your Home Screen</h2>'+soloSteps+'<p class="note">Do this before you start: what you do in the browser does not move into the app. The app also works without internet.</p><div class="btnrow"><button class="tool" data-soloweb>Use Sinus in the browser instead</button></div></div>';
+    document.body.appendChild(ov);ov.querySelector('[data-soloweb]').onclick=()=>{soloSet({web:1});ov.remove();_t(false);};return;}
+  return _t.apply(this,arguments);};}
+
+/* Toolkit: cards for Yuzu as a file */
+function soloYuzuHtml(){let n=0;try{n=yzCards(false).length;}catch(e){}
+  return '<div class="eyebrow">Cards for Yuzu</div><p class="note">If you also use the flashcard app Yuzu: each pattern you missed becomes two cards. Save the file, then in Yuzu open Settings, Import, and pick it.</p><div class="btnrow"><button class="btn" data-soloyz'+(n?'':' disabled')+'>'+(n?'Save '+n+' cards':'Nothing missed yet')+'</button></div>';}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-soloyz]');if(!b||b.disabled)return;
+  soloFile(new Blob([JSON.stringify(yzPack(yzCards(false)))],{type:'application/json'}),'sinus-missed-ecgs-'+dkey()+'.yuzu.json').then(how=>{if(how)toast('Saved. In Yuzu: Settings, Import.');});});
+{const _y=yzBoxHtml;yzBoxHtml=function(){return solo()?soloYuzuHtml():_y.apply(this,arguments);};}
+{const box=document.getElementById('yuzuBox');const cardEl=box&&box.closest('.card');if(cardEl){cardEl.id='soloYzOld';
+  const c=document.createElement('div');c.className='card';c.id='soloYz';c.hidden=true;cardEl.after(c);
+  const _r=renderYuzu;renderYuzu=function(){const r=_r.apply(this,arguments);c.hidden=!solo();if(solo())c.innerHTML=soloYuzuHtml();return r;};
+  const _g=go;go=function(v){const r=_g.apply(this,arguments);if(v==='tools'&&solo()){c.hidden=false;c.innerHTML=soloYuzuHtml();}return r;};}}
+
+/* the report builder names no other app */
+if(CON.report){const T=CON.report,_b=T.build,was={name:T.name,intro:T.intro};
+  Object.defineProperties(T,{name:{get:()=>solo()?'ECG report builder':was.name,set:v=>{was.name=v;},enumerable:true,configurable:true},
+    intro:{get:()=>solo()?'Turn your systematic read into one clean line for your notes.':was.intro,set:v=>{was.intro=v;},enumerable:true,configurable:true}});
+  T.build=function(host){const r=_b.apply(this,arguments);if(solo()){const b=host.querySelector('#rp-copy');if(b){b.textContent='Copy for my notes';const p=b.parentNode.nextElementSibling;if(p&&p.classList.contains('note'))p.textContent='Paste it into the ECG result in your hospital system. QTc uses Bazett.';}}return r;};}
+/* the weekly Claude review travels through the owner's Drive: no pill for a solo user */
+{const _p=n2_pills;n2_pills=function(tab){const L=_p.apply(this,arguments);return tab==='me'&&solo()?L.filter(p=>p[0]!=='concept-weekreport'):L;};}
+
+/* Settings: backup as a file first, sync folded away */
+function soloSettings(){const sb=$('sheetBody');if(!sb||!sb.querySelector('#rstBtn')||!solo())return;
+  const secs=[...sb.querySelectorAll('.set-sec')],by=rx=>secs.find(x=>{const e=x.querySelector('.eyebrow');return e&&rx.test(e.textContent);});
+  const pr=by(/^Your progress/);
+  if(pr&&!sb.querySelector('#soloBk')){const n=pr.querySelector('.note');n.textContent='Your progress is on this '+(soloIos()?'phone':'device')+' only. Save a backup file now and then, and load it on a new phone.';
+    const d=document.createElement('div');d.className='btnrow';d.id='soloBk';d.innerHTML='<button class="btn" id="soloSave">Save a backup file</button><button class="btn ghost" id="soloLoad">Load a backup file</button><input type="file" id="soloPick" accept=".json,.txt,application/json,text/plain" hidden>';
+    n.after(d);const row=pr.querySelector('#bkCopy').closest('.btnrow');row.hidden=true;
+    d.querySelector('#soloSave').onclick=soloBackup;const pick=d.querySelector('#soloPick');d.querySelector('#soloLoad').onclick=()=>pick.click();
+    pick.onchange=async()=>{const f=pick.files[0];pick.value='';if(!f)return;const t=await f.text().catch(()=>'');const area=$('bkArea'),tx=$('bkTxt');area.hidden=false;tx.value=t;
+      if(soloN()&&!confirm('Replace the progress on this device with the backup?')){tx.value='';area.hidden=true;return;}$('bkGo').click();};}
+  const cn=by(/^Connect to your apps/);if(cn)cn.hidden=true;
+  const sy=by(/^Sync across devices/);if(sy&&!sb.querySelector('#soloSy')){const w=document.createElement('div');w.className='set-sec';w.id='soloSy';
+    w.innerHTML='<button class="solo-t" type="button" aria-expanded="false"><span>Use Sinus on a second device</span><span aria-hidden="true">›</span></button>';sy.classList.add('solo-fold');sy.before(w);
+    w.firstChild.onclick=()=>{const shut=sy.classList.toggle('solo-fold');w.firstChild.setAttribute('aria-expanded',String(!shut));};}
+  const an=$('kitAppNote');if(an&&soloIos()&&!APP.standalone())an.innerHTML='Put Sinus on your Home Screen: it opens full screen and works without internet. It starts empty there, so save a backup here first if you want to bring your progress.'+soloSteps;}
+{const _os=openSheet;openSheet=function(){_os.apply(this,arguments);setTimeout(()=>{try{soloSettings();}catch(e){console.error(e);}},0);};}
 
 /* KIT-END */
 /* ================= BOOT ================= */

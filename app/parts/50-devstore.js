@@ -170,7 +170,7 @@ const DATACARD=(function(){const rows=[],states=[];const L={saved:0,waiting:1,of
   function inner(){const s=current();
     const rs=[devRow(),syncRow(),bkRow(),devsRow()].concat(rows.map(f=>{try{return f();}catch(e){return null;}})).filter(r=>r&&r.k);
     return '<div class="eyebrow">Your data</div><p class="ds-say" data-lv="'+esc(s.level)+'">'+esc(s.text)+(s.retryAt?' Next try at '+esc(hm(s.retryAt))+'.':'')+'</p>'+
-      '<dl class="ds-rows">'+rs.map(r=>'<div class="ds-row" data-s="'+esc(r.s||'ok')+'"><dt>'+esc(r.k)+'</dt><dd>'+esc(r.v==null?'':r.v)+'</dd></div>').join('')+'</dl>';}
+      '<dl class="ds-rows">'+rs.map(r=>'<div class="ds-row" data-k="'+esc(r.k)+'" data-s="'+esc(r.s||'ok')+'"><dt>'+esc(r.k)+'</dt><dd>'+esc(r.v==null?'':r.v)+'</dd></div>').join('')+'</dl>';}
   function refresh(){const el=document.getElementById('dsCard');if(el)el.innerHTML=inner();}
   function mount(sb){if(!sb||sb.querySelector('#dsCard'))return;const sec=document.createElement('div');sec.className='set-sec ds-card';sec.id='dsCard';sec.setAttribute('aria-live','polite');
     const head=sb.querySelector('.sh-head');if(head)head.after(sec);else sb.prepend(sec);sec.innerHTML=inner();

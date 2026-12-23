@@ -8184,7 +8184,7 @@ function openSettings(){const u=uiS();const kb=storeKB();const errs=(S.errs||[])
   $('rstBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase everything (copy a backup first)';return;}save.blocked=true;try{Object.keys(localStorage).filter(k=>/^(sinus|kit_)/i.test(k)||k===KEY).forEach(k=>localStorage.removeItem(k));}catch(x){}try{indexedDB.deleteDatabase&&['sinus','sinus-casebook','sinusCB','sinus-photos'].forEach(n=>indexedDB.deleteDatabase(n));}catch(x){}location.reload();});}
 function redrawAll(){try{[lv,qv,mv,labv].forEach(v=>v&&v.redraw());}catch(e){}}
 /* ---- stability ---- */
-const APPVER='2026.12.25';
+const APPVER='2026.12.26';
 function migrate(){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!obj(S))S={};S.v=S.v||1;['stats','studied','srs'].forEach(k=>{if(!obj(S[k]))S[k]={};Object.keys(S[k]).forEach(id=>{const e=S[k][id];if(k==='studied'?e==null:!obj(e))delete S[k][id];});});Object.keys(S.stats).forEach(id=>{const e=S.stats[id];e.n=+e.n||0;e.c=+e.c||0;});Object.keys(S.srs).forEach(id=>{const e=S.srs[id];e.due=+e.due||0;});if(!obj(S.meas))S.meas={n:0,c:0};['xp','best','streak'].forEach(k=>{S[k]=Math.max(0,Math.round(+S[k]||0));});['mx','exams','cal','glue','round','tools','labs','play','est','teach','why','badges','ui'].forEach(k=>{if(k in S&&!obj(S[k]))delete S[k];});if(S.days&&!Array.isArray(S.days))S.days=[];if(S.v<2){S.v=2;}stFix(S);}
 /* stFix(o): type-check the deeper parts of a state object, repair in place, return the list of problems found (WP04).
    migrate() repairs silently; the backup restore (#bkGo) refuses a backup that has any problem. */
@@ -12988,7 +12988,7 @@ renderFlags=function(){const F=Array.isArray(S.flags)?S.flags:[];if(!F.length)re
 function rl7Export(){const F=(Array.isArray(S.flags)?S.flags:[]).filter(f=>f&&f.rec);const ov={};F.forEach(f=>{if(f.reason==='dup'||f.reason==='noisy'||f.reason==='lead')ov[f.rec]=Object.assign(ov[f.rec]||{},{hide:true});});
   Object.entries(S.realOv||{}).forEach(([k,v])=>{ov[k]=Object.assign(ov[k]||{},v);});
   const out={app:'Sinus',kind:'real-ecg-label-flags',made:dmy(new Date()),flags:F,suggestedOverrides:ov,format:'real/overrides.json takes {id:{pats:[…],primary:"id",ctx:[…],hide:true,note:""}}'};
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='sinus-label-flags-'+dmy(new Date()).replace(/\//g,'-')+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);toast('Exported '+F.length+' flag'+(F.length===1?'':'s')+'.');}catch(e){toast('Export is not available here.');}}
+  try{soloFile(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}),'sinus-label-flags-'+dmy(new Date()).replace(/\//g,'-')+'.json');toast('Exported '+F.length+' flag'+(F.length===1?'':'s')+'.');}catch(e){toast('Export is not available here.');}}
 document.addEventListener('click',e=>{if(e.target.closest('[data-rflagexp]')){rl7Export();return;}const u=e.target.closest('[data-rl7unhide]');if(u){rl7SetLocal(u.dataset.rl7unhide,{hide:null});toast('Back in your practice.');try{renderPlan();}catch(x){}}});
 
 /* ---- library wording, short strips, casebook tags, machine read ---- */
@@ -13253,7 +13253,7 @@ async function ph_export(){const list=await ph_all(true);if(!list.length){toast(
   toast('Preparing '+list.length+' photos…');
   try{const out=[];for(const r of list){out.push({id:r.id,added:r.added,upd:r.upd,pats:r.pats,date:r.date,set:r.set,rep:r.rep,conf:r.conf,w:r.w,h:r.h,img:await ph_b64(r.img),th:r.th?await ph_b64(r.th):''});}
     const blob=new Blob([JSON.stringify({kind:'sinus-photos',v:1,exported:ph_dmy(Date.now()),n:out.length,photos:out})],{type:'application/json'});
-    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sinus-my-ecgs-'+ph_dmy(Date.now()).replace(/\//g,'-')+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
+    soloFile(blob,'sinus-my-ecgs-'+ph_dmy(Date.now()).replace(/\//g,'-')+'.json');}
   catch(e){toast('Export failed.');}}
 async function ph_import(f){let j;try{j=JSON.parse(await f.text());}catch(e){toast('That is not a Sinus photo file.');return;}
   if(!j||j.kind!=='sinus-photos'||!Array.isArray(j.photos)){toast('That is not a Sinus photo file.');return;}
@@ -15390,11 +15390,11 @@ function syHtml(){
   if(!c){const old=syGet(SYK)||{};const kind=old.kindUi||old.kind||'drive';
     const pick='<div class="seg sy-kind">'+[['drive','Google Drive'],['github','GitHub']].map(k=>'<button class="tool" data-sykind="'+k[0]+'" aria-pressed="'+(kind===k[0])+'">'+k[1]+'</button>').join('')+'</div>';
     if(kind==='drive')return '<div class="eyebrow">Sync across devices</div><p class="note">Keep your progress the same on phone, tablet and PC. Choose where the sync file lives: your Google Drive (in a hidden app folder that only Sinus can open) or a private GitHub repository.</p>'+pick+
-      '<p class="note">One tap: sign in with your Google account and Sinus syncs through your Drive, with the same Google project as Citrus, Orange and Yuzu. Do the same on each device.</p>'+
+      '<p class="note">One tap: sign in with your Google account and Sinus syncs through your Drive'+(solo()?'. Google opens only for accounts that the owner of Sinus has added; without that, use a backup file.':', with the same Google project as Citrus, Orange and Yuzu. Do the same on each device.')+'</p>'+
       (SY_GOK?'':'<p class="note"><b>Google sign-in only works in the Sinus app.</b> This copy runs inside claude.ai, which blocks Google’s sign-in window. Open the app (and install it from there), sign in once, and your progress syncs to every device. Here you can use GitHub instead.</p>')+
       '<details class="sy-how"><summary>Advanced: use a different Google client ID</summary><label class="sy-f"><span>Google OAuth client ID</span><input id="syClient" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="…apps.googleusercontent.com" value="'+esc(old.client||SY_GCLIENT)+'"></label><p class="note">Leave as is unless you made your own. It must list <span class="mono">https://sinus.citrusgrove.dev</span> in its authorised JavaScript origins.</p></details>'+
       (SY_GOK?'<div class="btnrow"><button class="btn" id="syGoog">Sign in with Google</button></div>':'<div class="btnrow"><a class="btn" href="https://sinus.citrusgrove.dev/" target="_blank" rel="noopener">Open the Sinus app</a></div>')+'<p class="note sy-msg" id="syMsg" role="status"></p>'+
-      '<p class="note">Google permissions: Sinus can see your Drive so it can read your Citrus plan and send cards to Yuzu; it only writes inside its own folder, Yuzu’s inbox and the hand-off folder. The sync file sits in a hidden app-data folder. The sign-in is kept only on this device.</p>';
+      (solo()?'':'<p class="note">Google permissions: Sinus can see your Drive so it can read your Citrus plan and send cards to Yuzu; it only writes inside its own folder, Yuzu’s inbox and the hand-off folder. The sync file sits in a hidden app-data folder. The sign-in is kept only on this device.</p>');
     return '<div class="eyebrow">Sync across devices</div><p class="note">Keep your progress the same on phone, tablet and PC through a private GitHub repository that only you can see. Nothing is sent anywhere else.</p>'+pick+
       '<details class="sy-how"><summary>How to set it up (5 minutes, once)</summary><ol class="bul sy-steps">'+
       '<li>Sign in at github.com (a free account is fine).</li>'+
