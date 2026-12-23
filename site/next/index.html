@@ -2781,7 +2781,7 @@ html.px #sySet .sy-dot{border-radius:0;animation:none}
 
 
 /* ===== parts/05-signs.css ===== */
-.sg{display:inline-block;vertical-align:-.22em;flex:none;max-width:none}
+.sg{--art-1:color-mix(in srgb,currentColor 88%,var(--surface));--art-2:color-mix(in srgb,currentColor 60%,var(--surface));--art-3:color-mix(in srgb,currentColor 42%,var(--surface));--art-4:color-mix(in srgb,currentColor 24%,var(--surface));display:inline-block;vertical-align:-.22em;flex:none;max-width:none}
 .sg+span{margin-left:6px}
 .ti .sg,.ki .sg{vertical-align:middle}
 button .sg,a .sg{pointer-events:none}
@@ -19621,7 +19621,7 @@ const GY=(function(){
       const X=Ds.map((D,i)=>{const E=GY.ecg(body.querySelector('[data-s="'+i+'"]'),label(s.gap[i],i));E.set(D);return E;});const side=body.querySelector('.gy-side');const t0=performance.now();
       const fin=(ok,x)=>{phase='fb';X.forEach(E=>{E.open();});X[X.length-1].mark(s.leads);if(ok!=null){run.n++;if(ok)run.c++;w.querySelector('.gy-count').textContent=run.n+' read · '+Math.round(run.c/run.n*100)+'% right';vib(ok?12:[30,40,30]);chime(ok);}
         const f=document.createElement('div');f.className='md-fb gy-fb '+(ok==null?'':ok?'ok':'no');f.innerHTML=(ok==null?'':'<p><b>'+(ok?'Right: ':'It was ')+esc(md_qn(s.answer))+'</b></p>')+'<p>'+esc(s.change)+'</p>'+(ok===false?'<ul class="bul">'+GY.apart(s.answer,x).slice(0,2).map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'')+'<p class="note gy-src">Same patient. '+esc(s.ids.map(i=>GY.source(rec(i))).join(' '))+'</p><div class="btnrow"><button type="button" class="btn gy-next">Next pair</button></div>';side.appendChild(f);f.querySelector('.gy-next').onclick=next;GY.look(f);};
-      if(s.answer){const al=(s.avoid||[]).concat(...s.ids.map(i=>rec(i).pats||[]),...s.ids.map(i=>rec(i).al||[])).filter(x=>x!==s.answer);const opts=qzOpts(s.answer,{n:4,exclude:al});side.innerHTML='<h3 class="md-h">'+esc(s.ask)+'</h3>'+GY.optHtml(opts);phase='ask';
+      if(s.answer){const al=(s.avoid||[]).concat(...s.ids.map(i=>rec(i).pats||[]),...s.ids.map(i=>rec(i).al||[])).concat(/rhythm/.test(s.ask)?PATS.filter(p=>!['basics','atrial','blocks','vent'].includes(p.mod)).map(p=>p.id):[]).filter(x=>x!==s.answer);const opts=qzOpts(s.answer,{n:4,exclude:al});side.innerHTML='<h3 class="md-h">'+esc(s.ask)+'</h3>'+GY.optHtml(opts);phase='ask';
         side.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(phase!=='ask')return;const x=b.dataset.o,ok=x===s.answer;GY.paint(side,s.answer,x);en_log(s.answer,ok,'v',performance.now()-t0,1,x);fin(ok,x);});}
       else{side.innerHTML='<h3 class="md-h">What has changed?</h3><p class="note">Say it to yourself first. This one is not scored.</p><div class="btnrow"><button type="button" class="btn" data-rev>Show the answer</button></div>';phase='rev';side.querySelector('[data-rev]').onclick=()=>{side.querySelector('.btnrow').remove();fin(null);};}}
     md_keys(w,e=>{if(phase==='ask'&&/^[1-4]$/.test(e.key)){const b=body.querySelectorAll('[data-o]')[+e.key-1];if(b){e.preventDefault();b.click();}}else if((phase==='fb'||phase==='rev')&&(e.key==='Enter'||e.key===' ')){const b=body.querySelector('.gy-next,[data-rev]');if(b){e.preventDefault();b.click();}}});
