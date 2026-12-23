@@ -9899,7 +9899,7 @@ function md_casesBuild(host){
     const right=card(grid,'','md-side md-steps');
     const res=[];let step=0;const t0=Date.now();
     const steps=[
-      {t:'1 · Read',q:'What does the ECG show?',opts:()=>md_opts(id,ids,r,4,cs.D).map(x=>[x,md_qn(x)]),ok:[id],why:(x,ok)=>(ok?'Yes: '+md_first((p.look||[])[0]||p.sum):'It is '+md_qn(id)+': '+md_first((p.look||[])[0]||p.sum))+(cs.reveal?' '+cs.reveal:'')},
+      {t:'1 · Read',q:'What does the ECG show?',opts:()=>md_opts(id,ids,r,4,cs.D).map(x=>[x,md_qn(x)]),ok:[id],why:(x,ok)=>{const f=md_first((p.look||[])[0]||p.sum);return (ok?'Yes: ':'It is '+md_qn(id)+': ')+f+(/[.!?]$/.test(f)?'':'.')+(cs.reveal?' '+cs.reveal:'');}},
       {t:'2 · Urgency',q:'How urgent is this?',opts:()=>MD_URG,ok:[dangerOf(id)].concat(MD_URG_ALT[id]||[]),why:()=>({red:'Act now: this can deteriorate within minutes.',amber:'Same day: needs attention and a plan before the patient leaves your care.',green:'Routine: benign or expected; document and follow up.'})[dangerOf(id)]},
       {t:'3 · First action',q:'What do you do first?',opts:()=>{const a=actOf(id);return md_shuf([a].concat(md_shuf(ACTS.map(x=>x[0]).filter(x=>x!==a&&!(MD_ACT_ALT[id]||[]).includes(x)),r).slice(0,3)),r).map(k=>[k,ACTS.find(x=>x[0]===k)[1]]);},ok:[actOf(id)],why:()=>(ACTS_LONG[actOf(id)]||ACTS.find(x=>x[0]===actOf(id))[1])+'. '+md_first(p.pearl||'')},
       {t:'4 · Disposition',q:'Where does this patient go?',opts:()=>md_shuf(MD_DISP,r),ok:md_dispo(id),why:()=>{const d=md_dispo(id)[0];return MD_IDWHY[id]||MD_DWHY[d];}}];
