@@ -3305,6 +3305,19 @@ html.paper .toast{border:1.5px solid var(--ink-line)}
 @media (min-width:900px){.gy-tiles.row{max-width:900px}.gy-hrow{grid-template-columns:repeat(4,1fr)}.gy-tiles:not(.row){grid-template-columns:repeat(4,1fr)}}
 @media (max-width:759px){.gy .card{padding:14px}.gy .md-2col{gap:10px}}
 @media (prefers-reduced-motion:reduce){.gy-auto{display:none}}
+/* phone: the ECG and its choices fit one screen, and the answer needs no scrolling */
+@media (max-width:599px){
+.gy .card.md-ecg{padding:0;border-width:1px;box-shadow:none;overflow:hidden}
+.gy .md-side .md-h{font-size:16px;margin:0 0 8px}
+.gy-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.gy-opts .opt{margin:0;padding:8px 10px;font-size:14px;min-height:56px;gap:8px;min-width:0;overflow-wrap:anywhere}
+.gy-opts.done{grid-template-columns:1fr}
+.gy-opts.done .opt{min-height:44px}
+.gy-opts.done .opt:not(.right):not(.wrong){display:none}
+.gy-rapid .gy-opts.done+.gy-fb{margin-top:8px}
+.gy-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}
+.gy-bar .tool{flex:none}
+}
 
 /* ===== parts/99-lesson.css ===== */
 /* ================= LESSON STUDIO (15/12/2026) ================= */
@@ -13033,8 +13046,8 @@ function n2_conceptChrome(){const cc=CON[curConcept];if(!cc)return;const st=$('c
   const order=N2_PAGES.map(x=>x[0]).filter(x=>Object.prototype.hasOwnProperty.call(CON,x)).concat(Object.keys(CON).filter(x=>!N2_PMAP[x]));
   const sib=order.filter(x=>{const c=CON[x];return c&&!CONCEPTS.includes(c)&&!c.fd&&key(x)===k;});const i=sib.indexOf(cc.id);
   const pv=CON[sib[i-1]],nx=CON[sib[i+1]];const P=$('cPrev'),N=$('cNext');
-  P.hidden=!pv;if(pv){P.textContent='← '+pv.name;P.dataset.c=pv.id;}
-  N.hidden=!nx;if(nx){N.textContent=nx.name+' →';N.dataset.c=nx.id;delete N.dataset.l;}}
+  P.hidden=!pv||!!cc.gy;if(pv){P.textContent='← '+pv.name;P.dataset.c=pv.id;}
+  N.hidden=!nx||!!cc.gy;if(nx){N.textContent=nx.name+' →';N.dataset.c=nx.id;delete N.dataset.l;}}
 /* ---- lessons: "← All modules" returns to the Learn tab, scrolled to (and opening) the lesson's module ---- */
 {const _ol=openLesson;openLesson=function(id){const r=_ol.apply(this,arguments);try{const p=PAT[curLesson||id];const bk=$('v-lesson').querySelector('.crumbs button');if(bk&&p){bk.dataset.go='mod-'+p.mod;bk.textContent='← All modules';}}catch(e){}return r;};}
 
@@ -19457,12 +19470,14 @@ const GY=(function(){
     if(!fixed.includes(P.rhythm)&&!P.flags.ratebbb&&!P.flags.bpac&&!P.flags.hg){let own=false;try{own=!!(typeof p.p==='function'?p.p(mkRng(seed)):p.p||{}).qt;}catch(e){}const a=P.ampJ;P.rate=hr;if(!own)P.qt=null;finish(P);P.ampJ=a;return synth(P);}
     let best=null,bd=1e9;for(let i=0;i<10;i++){const Q=makeParams(p,seed+i*991),D=synth(Q),d=Math.abs((effRate(Q,D)||hr)-hr);if(d<bd){bd=d;best=D;}if(d<=5)break;}return best;}
   const optHtml=(opts,attr)=>'<div class="md-opts gy-opts">'+opts.map((x,i)=>'<button type="button" class="opt" data-'+(attr||'o')+'="'+esc(x)+'"><span class="md-k">'+(i+1)+'</span><span>'+esc(md_qn(x))+'</span></button>').join('')+'</div>';
-  const paint=(box,right,chosen,attr)=>box.querySelectorAll('[data-'+(attr||'o')+']').forEach(b=>{b.disabled=true;const x=b.dataset[attr||'o'];if(x===right)b.classList.add('right');else if(x===chosen)b.classList.add('wrong');});
+  const paint=(box,right,chosen,attr)=>{const O=box.querySelector('.gy-opts');if(O)O.classList.add('done');box.querySelectorAll('[data-'+(attr||'o')+']').forEach(b=>{b.disabled=true;const x=b.dataset[attr||'o'];if(x===right)b.classList.add('right');else if(x===chosen)b.classList.add('wrong');});};
   const secs=ms=>(ms/1000).toFixed(ms<9950?1:0)+' s';
   /* bring the verdict into view on a phone without hiding the tracing */
+  /* the next ECG starts right under the header, so a phone never has to scroll back up */
+  function top(el){try{const h=document.querySelector('header.top');const t=el.getBoundingClientRect().top-(h?h.getBoundingClientRect().bottom:0)-8;if(t<-4||t>120)window.scrollBy({top:t,behavior:'auto'});}catch(e){}}
   function look(el){try{const r=el.getBoundingClientRect(),bn=$('botnav'),h=innerHeight-((bn&&bn.offsetParent)?bn.offsetHeight:0);if(r.bottom>h-8)window.scrollBy({top:Math.min(r.bottom-h+14,r.top-80),behavior:REDUCE?'auto':'smooth'});}catch(e){}}
-  function page(t){MODES.push(t);CON[t.id]=t;N2_PMAP[t.id]=t.at||['practise','read'];}
-  return {st,ui,bump,index,reals,pickReal,choose,make,tell,leadsOf,why,apart,pairOf,measured,source,log,ecg,strip,drawnAt,optHtml,paint,secs,look,page,missed,HELD};
+  function page(t){t.gy=true;const b0=t.build;t.build=host=>{const r=b0(host);const w=host.querySelector('.gy');if(w)w.addEventListener('click',e=>{if(t.id!=='rapid'&&e.target.closest('.gy-next'))setTimeout(()=>top(w.querySelector('.gy-body')||w),40);});return r;};MODES.push(t);CON[t.id]=t;N2_PMAP[t.id]=t.at||['practise','read'];}
+  return {st,ui,bump,index,reals,pickReal,choose,make,tell,leadsOf,why,apart,pairOf,measured,source,log,ecg,strip,drawnAt,optHtml,paint,secs,look,top,page,missed,HELD};
 })();
 
 /* ===== parts/99-gym-b-rapid.js ===== */
@@ -19485,7 +19500,7 @@ const GY=(function(){
       run.recent.push(it.id);if(run.recent.length>6)run.recent.shift();return it;}
     async function show(){stop();const my=++tok;phase='load';run.i++;side.innerHTML='<p class="note">Loading the next ECG</p>';
       let it;try{it=await (next||plan());}catch(e){it=null;}next=null;if(my!==tok||!w.isConnected)return;if(!it){try{it=await GY.make('nsr',false,run.used,4);}catch(e){return;}}
-      cur=it;E.set(it.D,'Rapid fire ECG');phase='ask';t0=performance.now();ask(!!u.blind);
+      cur=it;E.set(it.D,'Rapid fire ECG');phase='ask';t0=performance.now();ask(!!u.blind);if(run.i>1)GY.top(w.querySelector('.md-2col'));
       setTimeout(()=>{if(my===tok&&w.isConnected&&!next)next=plan().catch(()=>null);},it.o?500:60);}
     function ask(blind){side.innerHTML=blind?'<h3 class="md-h">What is it?</h3><div class="btnrow"><button type="button" class="btn" data-have>I have it, show the choices</button></div>':'<h3 class="md-h">What is it?</h3>'+GY.optHtml(cur.opts);
       const h=side.querySelector('[data-have]');if(h)h.onclick=()=>{cur.said=performance.now()-t0;ask(false);};
@@ -19518,7 +19533,7 @@ const GY=(function(){
       else if(phase==='fb'&&(e.key==='Enter'||e.key===' '||e.key==='ArrowRight')){e.preventDefault();show();}});
     w.__gy={run,get cur(){return cur;},pick,show,sum,get phase(){return phase;}};
     bar();side.innerHTML='<p class="note">Loading real ECGs</p>';loadReal().catch(()=>null).then(()=>{if(w.isConnected)show();});}
-  GY.page({id:'rapid',name:'Rapid fire',intro:'Real ECGs one after another, as many as you like. What you miss comes back a few ECGs later on another tracing.',eyebrow:'Train',mode:true,sec:'practice',set:'read',build});
+  GY.page({id:'rapid',name:'Rapid fire',intro:'One ECG after another, as many as you like: real ones first, drawn ones where no safe real one exists. What you miss comes back a few ECGs later on another tracing.',eyebrow:'Train',mode:true,sec:'practice',set:'read',build});
 })();
 
 /* ===== parts/99-gym-c-alike.js ===== */
