@@ -107,3 +107,5 @@
 /* Next stays in reach above the bottom bar, however long the explanation is */
 @media (max-width:899px){.gy-fb>.btnrow,.gy-fb .gy-split~.btnrow{position:sticky;bottom:calc(var(--d19-bn,0px) + env(safe-area-inset-bottom,0px) + 8px);z-index:6;background:var(--surface);padding:8px;margin:8px -8px 0;border-radius:var(--r);box-shadow:0 -2px 12px rgba(0,0,0,.12)}}
 @media (min-width:900px){.h2-grid{grid-auto-flow:row dense}.h2-grid>.gy-home{grid-column:1/-1}}
+@media (max-width:599px){.gy-shift .card.md-ecg>p,.gy-shift .card.md-ecg>h3,.gy-shift .card.md-ecg>[data-vit]{margin-left:14px;margin-right:14px}.gy-shift .card.md-ecg>.eyebrow{margin-top:12px}}
+.gy .btnrow+.note{margin-top:12px}

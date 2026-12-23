@@ -32,7 +32,7 @@
     function see(p){stop();R.wait=R.wait.filter(x=>x!==p);const c=p.c;p.used=0;p.res=[];p.bad=0;p.zero=0;p.read=null;p.vit=Object.assign({},c.vit);p.D=p.D||GY.drawnAt(c.pat,c.vit.hr);p.t0=performance.now();
       /* a real recording when one proves this pattern at about this rate */
       const cand=(GY.index()[c.pat]||[]).filter(o=>o.hr&&Math.abs(o.hr-c.vit.hr)<=12);const o=cand.length&&Math.random()<.7?cand[Math.floor(Math.random()*cand.length)]:null;p.o=null;
-      w.innerHTML=top()+(p.over?'<div class="md-fb no gy-fb"><p><b>'+esc(p.over.c.cc)+'</b> should have gone first. '+esc(p.over.c.triage)+'</p></div>':'')+'<div class="md-2col"><div class="card md-ecg"><p class="eyebrow">'+esc(who(c))+'</p><h3 class="md-h">'+esc(c.cc)+'</h3><p>'+esc(c.triage)+' '+esc(c.story)+'</p><div data-vit>'+vit(p.vit)+'</div></div><div class="card md-side gy-side"></div></div>';wire();
+      w.innerHTML=top()+(p.over?'<div class="md-fb no gy-fb"><p><b>'+esc(p.over.c.cc)+'</b> should have gone first: that ECG is the more dangerous one.</p></div>':'')+'<div class="md-2col"><div class="card md-ecg"><p class="eyebrow">'+esc(who(c))+'</p><h3 class="md-h">'+esc(c.cc)+'</h3><p>'+esc(c.triage)+' '+esc(c.story)+'</p><div data-vit>'+vit(p.vit)+'</div></div><div class="card md-side gy-side"></div></div>';wire();
       const E=GY.ecg(w.querySelector('.md-ecg'),'Patient ECG'),side=w.querySelector('.gy-side');p.E=E;E.set(p.D);
       const go2=()=>{p.t0=performance.now();readQ(p,side);run(p);};GY.top(w);
       if(o)decodeReal(o).then(D=>{if(!w.isConnected||p.res.length)return;p.o=o;p.D=D;E.set(D);}).catch(()=>{}).then(go2);else go2();}
