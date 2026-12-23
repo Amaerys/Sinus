@@ -1,0 +1,18 @@
+.gx-top{margin:0 0 10px}
+.gx-dt{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;background:var(--surface)}
+.gx-dt>summary{cursor:pointer;min-height:44px;padding:11px 14px;font-weight:600;line-height:1.35;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gx-dt>summary::-webkit-details-marker{display:none}
+.gx-dt>summary:after{content:"+";color:var(--accent);font-weight:700}
+.gx-dt[open]>summary:after{content:"−"}
+.gx-in{padding:0 14px 14px;overflow-wrap:anywhere}
+.gx-in .bul{margin-bottom:10px}
+.gx-in h3{font-size:14px;margin:12px 0 6px}
+.gx-s{display:block;font-size:12px;line-height:1.4;color:var(--muted);margin-top:2px}
+.gx-pats{display:grid;gap:8px;margin-bottom:12px}
+.gx-pat{display:grid;gap:3px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--fg);font:inherit;font-size:14px;line-height:1.4;cursor:pointer}
+.gx-pat:hover{border-color:var(--accent)}
+.gx-tw{overflow-x:auto;margin:0 0 10px}
+.gx-tw table{width:100%;border-collapse:collapse;font-size:13.5px}
+.gx-tw th,.gx-tw td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+html.px .gx-dt,html.px .gx-pat{border-radius:0;border-width:2px}
+#lGaps{margin-top:10px}
