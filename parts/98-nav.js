@@ -42,7 +42,7 @@
   try{Object.assign(NAVH,{home:['Today','What is next, today’s rings and what needs you.'],
     real:['Real ECGs','The reading room, the library of real recordings, your casebook, serial ECGs and your own ECG photos.'],
     practise:['Practise','Quiz, ER cases, look-alikes, quick look and the mock exam. More holds every other drill and game.'],
-    me:['Me','Readiness, your competency map, weekly review, portfolio, the tools and settings.']});delete NAVH.tools;}catch(e){}
+    me:['Me','Your competency map, weekly review, portfolio, the tools and settings.']});delete NAVH.tools;}catch(e){}
   try{if(lastInGroup)Object.keys(lastInGroup).forEach(k=>{if(!N2_TABL[k])delete lastInGroup[k];});}catch(e){}
   /* Special topics: one page that opens each topic */
   try{if(!CON.topics){const t={id:'topics',name:'Special topics',intro:'Children, pacemakers and devices, drugs and poisons, athletes and occupational screening: the ECGs that follow different rules.',eyebrow:'Learn',mode:true,sec:'learn',

@@ -11,7 +11,7 @@
 .gx-pats{display:grid;gap:8px;margin-bottom:12px}
 .gx-pat{display:grid;gap:3px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--fg);font:inherit;font-size:14px;line-height:1.4;cursor:pointer}
 .gx-pat:hover{border-color:var(--accent)}
-.gx-tw{overflow-x:auto;margin:0 0 10px}
+.gx-tw{overflow-x:auto;overflow-wrap:normal;margin:0 0 10px}
 .gx-tw table{width:100%;border-collapse:collapse;font-size:13.5px}
 .gx-tw th,.gx-tw td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 html.px .gx-dt,html.px .gx-pat{border-radius:0;border-width:2px}

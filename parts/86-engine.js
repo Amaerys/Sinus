@@ -20,10 +20,10 @@ function cf_arm(){cf_clear();const o=$('qOpts');if(!o)return;if(!Q.cur||Q.answer
 function cf_pick(u){if(!CF.on||!Q.cur)return;CF.on=false;CF.said=u;CF.ok=cf_truth(Q.cur,Q.realRec).includes(u);
   const box=$('cfBox');if(box){box.classList.add('said');box.innerHTML='<p class="ln-fq">You said <b>'+esc((MD_URG.find(x=>x[0]===u)||[0,u])[1].toLowerCase())+'</b>. <span class="muted">Now name it.</span></p>';}
   const o=$('qOpts'),tag=$('lnFmt');o.hidden=false;if(tag)tag.hidden=false;
-  try{const m=mxS();m.log.push([Date.now(),Q.cur.id,CF.ok?1:0,Math.max(0,Date.now()-CF.t0),Q.realRec?1:0,'n','',u]);if(m.log.length>5000)m.log=m.log.slice(-5000);}catch(e){}
+  try{const m=mxS();m.log.push([Date.now(),Q.cur.id,CF.ok?1:0,Math.max(0,Date.now()-CF.t0),Q.realRec?1:0,'n','',u]);logCap(m);}catch(e){}
   setTimeout(()=>{try{const t=$('lnType');if(t)t.focus({preventScroll:true});}catch(e){}},30);}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cf]');if(b&&!b.disabled)cf_pick(b.dataset.cf);});
-window.addEventListener('keydown',e=>{if(!CF.on||!ln_vis('v-quiz')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.target&&e.target.matches&&e.target.matches('input,select,textarea'))return;
+window.addEventListener('keydown',e=>{if(!CF.on||!ln_vis('v-quiz')||($('sheet')&&!$('sheet').hidden)||document.querySelector('.kit-sheet')||e.metaKey||e.ctrlKey||e.altKey)return;if(e.target&&e.target.matches&&e.target.matches('input,select,textarea'))return;
   if(/^[1-3]$/.test(e.key)){e.preventDefault();e.stopImmediatePropagation();cf_pick(MD_URG[+e.key-1][0]);}else if(e.key==='4')e.stopImmediatePropagation();},true);
 {const _nq=nextQ;nextQ=function(){cf_clear();const o=$('qOpts');if(o)o.hidden=false;return _nq.apply(this,arguments);};}
 {const _a=answer;answer=function(id){if(CF.on)return;const was=Q.answered,p=Q.cur,RR=Q.realRec;const r=_a.apply(this,arguments);

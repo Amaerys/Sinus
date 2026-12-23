@@ -24,18 +24,18 @@ function gx_lad4(v,ex){
   if(+v.ste>5)return {state:'excluded'};
   if(+v.ste<1)return {state:'low'};
   const score=0.052*v.qtc-0.151*v.qrsv2-0.268*v.rv4+1.062*v.ste;
-  const r=Math.round(score*1e6)/1e6;
+  const r=Math.round(score*100)/100;
   return {state:r>=18.2?'omi':r>=17.75?'near':'ber',score:r};}
-const GX_EX=['Any convex or straight ST segment in V2 to V6','ST depression of 1 mm or more in total in II, III and aVF','Any anterior ST depression','Pathological Q waves','Terminal QRS distortion: no S wave and no J wave in V2, or in V3','Any ST elevation over 5 mm'];
+const GX_EX=['Any convex or straight ST segment in V2 to V6','ST depression of 1 mm or more in total in II, III and aVF','Any anterior ST depression','Pathological Q waves','Terminal QRS distortion: no S wave and no J wave in V2, or in V3','Any ST elevation over 5 mm','Any T wave inversion in V2 to V6'];
 const GX_F=[['qtc','QTc, Bazett, from the machine (ms)','e.g. 410'],['qrsv2','Whole QRS in V2, R plus S (mm)','e.g. 15'],['rv4','R wave in V4 (mm)','e.g. 12'],['ste','ST elevation in V3, 60 ms after the J point (mm)','e.g. 2']];
-const gx_calcHtml=()=>'<div class="gx-calc"><p><b>1. Tick anything that is present.</b> One tick means: no formula, treat as an occlusion.</p><div class="sg">'+GX_EX.map((t,i)=>'<label><input type="checkbox" data-gx-ex="'+i+'"> '+t+'</label>').join('')+'</div><p style="margin-top:12px"><b>2. Measure</b> (1 small square = 1 mm).</p><div class="qform">'+GX_F.map(f=>'<div class="ctrl"><label for="gx_'+f[0]+'">'+f[1]+'</label><input id="gx_'+f[0]+'" data-gx-f="'+f[0]+'" type="number" step="any" min="0" inputmode="decimal" placeholder="'+f[2]+'"></div>').join('')+'</div><div class="gx-out" role="status" style="margin-top:12px"></div></div>';
+const gx_calcHtml=()=>'<div class="gx-calc"><p><b>1. Tick anything that is present.</b> One tick means: no formula, treat as an occlusion.</p><div class="sg">'+GX_EX.map((t,i)=>'<label><input type="checkbox" data-gx-ex="'+i+'"> '+t+'</label>').join('')+'</div><p style="margin-top:12px"><b>Do not use it with LVH, bundle branch block or pacing:</b> LVH makes the score falsely low.</p><p style="margin-top:12px"><b>2. Measure</b> (1 small square = 1 mm). Heart rate under 60: enter the plain QT, not the corrected QTc.</p><div class="qform">'+GX_F.map(f=>'<div class="ctrl"><label for="gx_'+f[0]+'">'+f[1]+'</label><input id="gx_'+f[0]+'" data-gx-f="'+f[0]+'" type="number" step="any" min="0" inputmode="decimal" placeholder="'+f[2]+'"></div>').join('')+'</div><div class="gx-out" role="status" style="margin-top:12px"></div></div>';
 function gx_calcWire(root){const w=root.querySelector('.gx-calc');if(!w)return;const out=w.querySelector('.gx-out');
   const calc=()=>{const v={};w.querySelectorAll('[data-gx-f]').forEach(i=>{v[i.dataset.gxF]=i.value;});const r=gx_lad4(v,w.querySelectorAll('[data-gx-ex]:checked').length);
     const ro=(cls,b)=>'<div class="readout"><div class="ro'+cls+'"><small>4-variable score</small><b>'+b+'</b></div></div>';
     out.innerHTML=r.state==='excluded'?ro(' bad','Not used')+'<p class="note"><b class="flag-hi">Do not calculate: treat as LAD occlusion and call the cath lab now.</b> ECGs with these signs were left out of the formula as already obvious. Only old Q waves with no new change on an old ECG? Think of an LV aneurysm.</p>':
       r.state==='missing'?'<p class="note">Fill in all four numbers.</p>':
       r.state==='range'?'<p class="note"><b class="flag-hi">Check this number: '+esc(GX_F.find(f=>f[0]===r.key)[1])+'.</b> It is outside the range a real ECG gives.</p>':
-      r.state==='low'?'<p class="note"><b class="flag-hi">Needs at least 1 mm of ST elevation.</b> Below that the formula was not tested. Repeat the ECG and judge the T waves.</p>':
+      r.state==='low'?'<p class="note"><b class="flag-hi">Needs at least 1 mm of ST elevation in V2, V3 or V4.</b> This calculator is not used when V3 is under 1 mm. Repeat the ECG and judge the T waves.</p>':
       r.state==='omi'?ro(' bad',r.score.toFixed(2))+'<p class="note"><b class="flag-hi">18.2 or more: favours LAD occlusion.</b> Treat as an occlusion and call the cath lab.</p>':
       r.state==='near'?ro(' warn',r.score.toFixed(2))+'<p class="note"><b class="flag-hi">17.75 to 18.19: borderline.</b> Do not call this benign. Repeat the ECG in 5 to 10 minutes and speak to cardiology now.</p>':
       ro('',r.score.toFixed(2))+'<p class="note"><b>Under 18.2: leans towards early repolarisation. It does not rule out occlusion</b> (16 of 143 occlusions scored below 18.2). Ongoing pain: repeat ECGs, old ECG, echo, troponin, cardiology.</p>';};
@@ -53,16 +53,16 @@ function gx_omiBuild(host){
     ['aslanger','','ST elevation in III alone among II, III and aVF, with ST depression in V4 to V6 and an upright T there.','call: inferior occlusion with disease elsewhere.'],
     ['saflag','','ST elevation in I, aVL and V2 with ST depression in III.','call: high lateral occlusion.'],
     ['rbbb','New RBBB, LBBB or RBBB + LAFB with ischaemic signs','a new or presumed new block with ischaemic pain and other signs of ischaemia.','call; look for ST elevation in V1 to V3, where plain RBBB gives ST depression.'],
-    ['sgarbossa','LBBB with positive Sgarbossa or Smith criteria','ST going the same way as the QRS, or ST elevation of at least a quarter of the S wave.','call.'],
+    ['sgarbossa','LBBB with positive Sgarbossa or Smith criteria','ST elevation of 1 mm or more going the same way as the QRS, ST depression of 1 mm or more in V1, V2 or V3, or ST elevation of at least 1 mm that is also a quarter or more of the S wave.','call.'],
     ['pacedmi','Paced rhythm with the same criteria','the same signs in a paced QRS.','call.'],
     ['ant','LAD occlusion that is still small','small ST elevation with fat T waves and short R waves in V2 to V4.','use the next section; if in doubt, call.'],
     ['wellens','Wellens: the artery has just reopened','biphasic or deep T inversion in V2 and V3, now pain-free.','admit, monitor, early angiography, no stress test. Pain returns: repeat the ECG at once and call as an occlusion, even if the T waves now look normal.']])+
     gx_li([['Prior bypass, a stent or an old block makes the ST segment harder to read. Compare old ECGs and call on the symptoms.'],
-      ['<b>LBBB with ischaemic pain but negative criteria.</b> ACC/AHA: a new LBBB alone does not count as a STEMI equivalent. ESC: strong suspicion of ongoing ischaemia is managed like ST elevation, whatever the age of the block. <b>Safer default: ongoing typical pain or instability goes to immediate angiography.</b>',A+'; '+E],
-      ['The BARCELONA rule is more sensitive in LBBB: ST deviation of 1 mm or more with the QRS in any lead, or against it in a lead whose biggest QRS wave is 6 mm or less (Sn 93 to 95%, Sp 89 to 94%). It is not in the guidelines read for this page.','Di Marco 2020']])+
+      ['<b>LBBB with ischaemic pain but negative criteria.</b> ACC/AHA: a new LBBB is not a STEMI equivalent without symptoms, and not proof of infarction by itself: judge the patient. ESC: strong suspicion of ongoing ischaemia is managed like ST elevation, whatever the age of the block. <b>Safer default: ongoing typical pain or instability goes to immediate angiography.</b>',A+'; '+E],
+      ['The BARCELONA rule in LBBB: ST deviation of 1 mm or more with the QRS in any lead, or against it in a lead whose biggest QRS wave is 6 mm or less (Sn 93 to 95%, Sp 89 to 94%). Those figures are from its own authors. In 623 ED patients it was only Sn 53%, Sp 82%, no better than the Smith criteria (Sn 60%, Sp 86%). <b>A negative rule never rules out occlusion.</b>','Di Marco 2020; Lindow 2024']])+
     gx_s('Patterns: '+UD+'. Aslanger, de Winter, Wellens and South African flag are all named there.')),
   gx_sec('LAD occlusion or early repolarisation? Signs and calculator','<p>Only for one question: normal-variant ST elevation in V2 to V4, or a small LAD occlusion.</p>'+gx_calcHtml()+
-    gx_li([['Formula: 0.052 × QTc − 0.151 × QRS in V2 − 0.268 × R in V4 + 1.062 × ST elevation in V3. At 18.2 or more: Sn 88.8%, Sp 94.7%, in the 314 ECGs it was built from.','Driver 2017'],
+    gx_li([['Formula: 0.052 × QTc − 0.151 × QRS in V2 − 0.268 × R in V4 + 1.062 × ST elevation in V3. At 18.2 or more: Sn 88.8%, Sp 94.7%, in the 314 ECGs it was built from; Sn 83.3%, Sp 87.7% when tested in other patients.','Driver 2017; Bozbeyoglu 2018'],
       ['<b>Terminal QRS distortion:</b> no S wave and no J wave in V2, or in V3. Seen in 0 of 171 early repolarisation ECGs. With chest pain, call it.','Lee 2016'],
       ['A low score never sends a patient in pain home.','Driver 2017: 16 of 143 occlusions missed']])+gx_links([['ber'],['hyperacute'],['ant'],['lvaneurysm']])),
   gx_sec('New RBBB with or without left anterior fascicular block, and total left main occlusion',gx_li([
@@ -89,7 +89,7 @@ function gx_omiBuild(host){
       ['Stable, no ST elevation: immediate angiography is not needed.',A]])),
   gx_sec('After thrombolysis: did it work?',gx_li([
       ['Repeat the 12-lead <b>60 to 90 minutes</b> after the drug. Measure the lead that was worst.','Australian ACS guideline 2025'],
-      ['<b>Failed:</b> ST elevation has fallen by 50% or less, or pain goes on, or the patient is unstable. Transfer at once for rescue PCI. Do not give a second dose of thrombolysis.','Australian ACS guideline 2025; REACT 2005'],
+      ['<b>Failed:</b> ST elevation has fallen by 50% or less, or pain goes on, or the patient is unstable. Transfer at once for rescue PCI. Do not repeat thrombolysis if transfer is possible: it did no better than no reperfusion. Only if timely transfer is impossible, the Australian guideline allows an extra half dose, with caution and cardiology advice.','Australian ACS guideline 2025; REACT 2005'],
       ['Rescue PCI: 84.6% free of death, reinfarction, stroke or severe heart failure at 6 months, against 68.7% with repeat thrombolysis.','REACT 2005, 427 patients'],
       ['<b>Worked:</b> still transfer. Angiography 2 to 24 hours after successful thrombolysis.',E],
       ['Transfer early, before you know: in a hospital without PCI, move as soon as the drug is in.','Australian ACS guideline 2025: early transfer pathways']])+gx_links([['aivr','AIVR: often reperfusion'],['wellens']])),
@@ -97,7 +97,7 @@ function gx_omiBuild(host){
       ['Give fluid only if the neck veins are not high and the lungs are clear: <b>250 ml of 0.9% saline IV</b>, then reassess.','Naegele 2022'],
       ['<b>Stop</b> if the pressure does not rise. With a central line, stop if CVP goes over 12 mmHg with no gain in pressure. More fluid stretches the RV and lowers output.','Naegele 2022'],
       ['Next: noradrenaline, aiming for a mean pressure of about 65 mmHg. Still poorly perfused: add dobutamine.','Naegele 2022'],
-      ['<b>No nitrates</b> in suspected RV infarction or with systolic pressure under 90 mmHg. One 2023 meta-analysis found no clear harm, at very low certainty: the guidelines stand, and avoiding them is the safer default.',A+'; Wilkinson-Stokes 2023']])+gx_links([['rvmi'],['infchb']]))]);
+      ['<b>No nitrates</b> in suspected RV infarction, with systolic pressure under 90 mmHg or more than 30 mmHg below usual, or within 24 hours of sildenafil or vardenafil, or 48 hours of tadalafil. One 2023 meta-analysis found no clear harm, at very low certainty: the guidelines stand, and avoiding them is the safer default.',A+'; Wilkinson-Stokes 2023']])+gx_links([['rvmi'],['infchb']]))]);
   gx_calcWire(host);}
 
 /* ---------------- page 2: metabolic and drug traps ---------------- */
@@ -106,9 +106,9 @@ function gx_trapsBuild(host){
   gx_page(host,'Slow, wide or shocked, and it does not fit: get a blood-gas potassium and glucose now, and ask what tablets they take. Adult doses.',[
   gx_sec('High potassium: who arrests, and doses',gx_li([
       ['<b>Rate under 50, junctional rhythm or a wide QRS: give calcium now, before the lab result.</b> Relative risk of an event within 6 hours: 12, 7.5 and 4.7. Peaked T waves did not predict one (0.8).','Durfey 2017, 188 patients with K⁺ 6.5 mmol/l or more'],
-      ['<b>1. Calcium IV</b> if the ECG has changed: 10% calcium gluconate <b>30 ml over 10 minutes</b>, or 10% calcium chloride <b>10 ml over 5 minutes</b> (large vein or central line). Both hold 6.8 mmol.',U+'; RCUK 2025'],
+      ['<b>1. Calcium IV</b> if the ECG has changed: 10% calcium gluconate <b>30 ml over 10 minutes</b>, or 10% calcium chloride <b>10 ml over 5 minutes</b> (large vein or central line). Both hold 6.8 mmol. Repeat the ECG; give another dose after 5 minutes if the changes are still there.',U+'; RCUK 2025'],
       ['<b>2. Insulin IV:</b> 10 units of soluble insulin with 25 g of glucose.',U],
-      ['<b>3. Salbutamol nebulised:</b> 10 to 20 mg, added to insulin, never alone.',U],
+      ['<b>3. Salbutamol nebulised:</b> 10 to 20 mg, added to insulin, never alone. Ischaemic heart disease: 10 mg. Avoid in a fast arrhythmia (NHS protocols).',U],
       ['<b>4. Glucose afterwards.</b> If it was under 7 mmol/l before treatment, run 10% glucose at 50 ml/h for 5 hours. Check glucose at 0, 30, 60, 90, 120, 180, 240, 300 and 360 minutes.',U],
       ['<b>5. Repeat potassium</b> at 1, 2, 4, 6 and 24 hours. Get it out: treat the kidneys, binder, dialysis.',U],
       ['<b>In cardiac arrest.</b> AHA: benefit of calcium, bicarbonate and insulin is not established (2b); no inhaled salbutamol. RCUK and UKKA: 10% calcium chloride 10 ml IV, plus 50 mmol of sodium bicarbonate, plus insulin with glucose. <b>Default: give calcium; keep CPR going; flush between calcium and bicarbonate.</b>','AHA 2025; RCUK 2025; '+U]])+gx_links([['hyperk'],['sinewave'],['hyperkstemi']])),
@@ -137,7 +137,7 @@ function gx_trapsBuild(host){
       ['<b>Life-threatening:</b> VT or VF, asystole, high-grade block, bradycardia that resists atropine, K⁺ over 6.5 mmol/l, or shock. Give <b>digoxin antibody fragments</b> IV; do not wait for a level.','Andrews 2023; '+P+' (class 1)'],
       ['<b>Antibody dose, 40 mg vials.</b> AHA: unknown acute overdose, critically ill, 10 to 20 vials; long-term toxicity, vials = level (ng/ml) × weight (kg) ÷ 100. European consensus: 5 vials in cardiac arrest, repeated if needed; otherwise 1 to 2 vials, repeated by response. <b>Ask the poisons centre which; do not delay the first vials.</b>',P+'; Andrews 2023'],
       ['Until it arrives: atropine or pacing for a slow rhythm, lidocaine for VT (all 2b). <b>Avoid adrenaline and isoprenaline: they can set off VF.</b> Dialysis does not remove digoxin.',P+'; Andrews 2023'],
-      ['<b>High potassium and digoxin together.</b> Antibody fragments bring the potassium down. The old ban on calcium has weak support: 23 toxic patients given calcium had no arrhythmia in the next hour. AHA says the risk is not quantified. <b>Default: antibodies first; do not withhold calcium in arrest or with a wide QRS.</b>','Levine 2011; '+P+'; Andrews 2023'],
+      ['<b>High potassium and digoxin together.</b> Antibody fragments bring the potassium down. The old ban on calcium has weak support: 23 toxic patients given calcium had no arrhythmia in the next hour. AHA says the risk is not quantified. <b>Default: antibodies first; do not withhold calcium in arrest or with a wide QRS.</b> Stable patient on digoxin: some NHS protocols run it over 20 to 30 minutes.','Levine 2011; '+P+'; Andrews 2023'],
       ['Yellow oleander poisoning responds to the same antibodies (2a): AHA dose 30 vials (1200 mg).',P]])+gx_links([['digoxin'],['atblock'],['bidir'],['afslow'],['junc']])),
   gx_sec('Low potassium: how fast can it go in?',gx_li([
       ['Severe is under 2.5 mmol/l, or any level with ECG changes or arrhythmia: monitored bed.','NHS SPS, read 23/12/2026 (under 2.5)'],
@@ -148,7 +148,7 @@ function gx_trapsBuild(host){
   gx_sec('Low calcium: dose',gx_li([
       ['Treat now if calcium is under 1.9 mmol/l, or lower than normal with symptoms: tetany, stridor, seizure, long QT, arrhythmia.','Society for Endocrinology 2016'],
       ['<b>10% calcium gluconate 10 to 20 ml in 50 to 100 ml of 5% glucose IV over 10 minutes</b>, on an ECG monitor. Repeat until symptoms stop.','Society for Endocrinology 2016'],
-      ['Then 100 ml of 10% calcium gluconate in 1 litre of 0.9% saline or 5% glucose at 50 to 100 ml/h, adjusted to the calcium. Correct magnesium.','Society for Endocrinology 2016']])+gx_links([['hypocalc'],['lqt']])),
+      ['Then 100 ml of 10% calcium gluconate in 1 litre of 0.9% saline or 5% glucose at 50 to 100 ml/h, adjusted to the calcium. Correct magnesium. <b>Not this infusion in end-stage kidney failure or dialysis:</b> call nephrology. On digoxin: continuous ECG monitoring.','Society for Endocrinology 2016']])+gx_links([['hypocalc'],['lqt']])),
   gx_sec('Is the QT really long? Bundle branch block and pacing',gx_li([
       ['LBBB and RV pacing stretch the QT by about half the QRS width. <b>Modified QT = QT − 0.485 × QRS</b>, then correct for rate as usual.','Bogossian 2014'],
       ['Example: QT 480 ms, QRS 160 ms: 480 − 78 = 402 ms before rate correction.'],
@@ -165,11 +165,11 @@ function gx_fastBuild(host){
       ['Regular SVT','100 J','70 to 120 J','<b>100 J</b>'],
       ['Polymorphic VT','Unsynchronised, highest setting','No separate figure found','<b>Defibrillate, highest setting</b>'],
       ['VF or pulseless VT','Maker’s advice (120 to 200 J); unknown: maximum','At least 150 J','<b>Maker’s advice; unknown: maximum</b>']])+
-    gx_li([['Press Sync again before every cardioversion. If it will not sync and the patient is crashing, shock unsynchronised.',A],['Sedate if awake. Biphasic values.']])+gx_s('Sources: '+A+' cardioversion and arrest algorithms; '+R+' adult ALS. Values of RCUK are the ERC values.')),
+    gx_li([['Press Sync again before every cardioversion. If it will not sync and the patient is crashing, shock unsynchronised.',A],['Sedate if awake. Biphasic values. A rate of 150/min or less is rarely the cause of shock, and sinus tachycardia is never shocked: treat the cause.']])+gx_s('Sources: '+A+' cardioversion and arrest algorithms; '+R+' adult ALS. Values of RCUK are the ERC values.')),
   gx_sec('Fast, broad and irregular: pre-excited AF',gx_li([
       ['<b>Any instability: synchronised shock now.</b>','ACC/AHA/ACCP/HRS AF 2023 (class 1)'],
       ['<b>Procainamide IV, stable patient.</b> AHA: 20 to 50 mg/min until it stops, pressure falls, QRS widens by more than 50%, or 17 mg/kg is in. RCUK/ERC: 10 to 15 mg/kg, maximum 1 g, over 20 minutes. Avoid in long QT or heart failure.',A+'; '+R],
-      ['<b>Ibutilide IV:</b> 1 mg over 10 minutes (under 60 kg: 0.01 mg/kg). One repeat, 10 minutes after the first ends. Correct potassium and magnesium first. Monitor for at least 4 hours: torsades.','US product label; class 1 in ACC/AHA 2023'],
+      ['<b>Ibutilide IV:</b> 1 mg over 10 minutes (under 60 kg: 0.01 mg/kg). One repeat, 10 minutes after the first ends. Stop as soon as the AF ends. Correct potassium and magnesium first. Avoid in long QT (trials excluded QTc over 440 ms), heart failure or past polymorphic VT. <b>Never together with procainamide, amiodarone or sotalol, or within 4 hours of them.</b> Defibrillator ready; monitor for at least 4 hours: torsades.','US product label; class 1 in ACC/AHA 2023'],
       ['Neither in your pharmacy: cardiovert under sedation.','ACC/AHA 2023: drugs are the alternative to cardioversion'],
       ['<b>Never:</b> adenosine, verapamil, diltiazem, beta-blocker, digoxin or IV amiodarone. They can turn it into VF.','ACC/AHA 2023 (class 3 harm); ESC SVT 2019 for amiodarone']])+gx_links([['preaf'],['wpw']])),
   gx_sec('Broad, regular, stable: treat as VT',gx_li([
@@ -243,9 +243,9 @@ function gx_fastBuild(host){
 
 /* ---------------- registration and Special topics ---------------- */
 const GX_PAGES=[
-  {id:'omi',name:'Occlusion MI without classic ST elevation',intro:'The patterns to call as a blocked artery, a calculator for the subtle LAD, and what to do after thrombolysis or cardiac arrest.',build:gx_omiBuild},
-  {id:'traps',name:'Slow, wide or shocked: metabolic and drug traps',intro:'BRASH, potassium, calcium, beta-blocker and calcium-channel blocker shock, digoxin, sodium-channel block: doses included.',build:gx_trapsBuild},
-  {id:'fastrx',name:'Fast rhythms: doses and decisions',intro:'First-shock energies, pre-excited AF, VT, electrical storm, AF rate control, children, bradycardia infusions, ICD faults: AHA beside ERC.',build:gx_fastBuild}];
+  {id:'omi',kw:'omi occlusion lad de winter wellens hyperacute sgarbossa barcelona aslanger posterior thrombolysis reperfusion',name:'Occlusion MI without classic ST elevation',intro:'The patterns to call as a blocked artery, a calculator for the subtle LAD, and what to do after thrombolysis or cardiac arrest.',build:gx_omiBuild},
+  {id:'traps',kw:'brash hyperkalaemia potassium calcium glucagon insulin digoxin fab bicarbonate tricyclic overdose poisoning atropine pacing magnet',name:'Slow, wide or shocked: metabolic and drug traps',intro:'BRASH, potassium, calcium, beta-blocker and calcium-channel blocker shock, digoxin, sodium-channel block: doses included.',build:gx_trapsBuild},
+  {id:'fastrx',kw:'joules cardioversion adenosine amiodarone procainamide ibutilide esmolol propranolol electrical storm magnesium verapamil diltiazem rate control svt vt af wpw',name:'Fast rhythms: doses and decisions',intro:'First-shock energies, pre-excited AF, VT, electrical storm, AF rate control, children, bradycardia infusions, ICD faults: AHA beside ERC.',build:gx_fastBuild}];
 /* lesson -> page */
 const GX_OF={omi:['ant','hyperacute','dewinter','wellens','post','subtleinf','aslanger','saflag','sgarbossa','ber','lvaneurysm','subendo','rvmi','infpost','pacedmi','inf','rbbb'],
   traps:['hyperk','sinewave','hyperkstemi','bbtox','ccbtox','digoxin','tca','hypok','hypocalc','lqt','sbrady','junc','afslow'],
@@ -274,7 +274,7 @@ try{
   pearl('pe','If V1–V4 are inverted, inversion in both III and V1 favours PE over ACS (Kosuge 2007: Sn 88%, Sp 99%, 127 selected patients).');
   pearl('pseudovt','Pulse-tapping artefact copies ischaemia: broad ST–T waves with abrupt edges on every beat, but one limb lead stays clean. I clean: move the left-leg electrode; II clean: left arm; III clean: right arm.');
   pearl('rvmi','Fluid has a limit: 250 ml at a time if the lungs are clear; if the pressure does not rise, stop and start noradrenaline.');
-  pearl('sgarbossa','Criteria negative but pain goes on: ACC/AHA 2025 do not count a new LBBB alone; ESC 2023 still treats strong suspicion like ST elevation. Follow ESC: call.');
+  pearl('sgarbossa','Criteria negative but pain goes on: ACC/AHA 2025: a new LBBB is not proof by itself, judge the patient; ESC 2023 still treats strong suspicion like ST elevation. Follow ESC: call.');
   pearl('subendo','Not a STEMI equivalent by itself: 10% had an acute occlusion, yet 31% died in hospital (Harhash 2019).');
   pearl('post','Flat posterior leads do not cancel the call while ischaemic pain goes on.');
   pearl('svt','Pads on before adenosine: it can start AF.');

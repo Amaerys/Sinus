@@ -20,11 +20,11 @@
   const _mc=md_case;md_case=function(i){const cs=_mc.apply(this,arguments);if(cs&&cs.D){cs.D._caseId=cs.id;cs.D._caseI=i;}return cs;};
   const _mv=md_viewer;md_viewer=function(host,mode,o){const v=_mv.apply(this,arguments);const _set=v.set;
     v.set=function(D,f,label){_set.apply(this,arguments);if(!D||!D._caseId||!realOn())return;const id=D._caseId,i=D._caseI||0;
-      const pick=()=>{const L=((REAL&&REAL.byPat[id])||[]).filter(o=>(o.q||0)>=.9&&(o.leads||[]).length>=12);return L.length?L[i%L.length]:null;};
-      (REAL?Promise.resolve():loadReal()).then(()=>{const o=pick();if(!o)return;return decodeReal(o).then(R=>{if(!host.isConnected)return;
+      const pick=()=>{const L=((REAL&&REAL.byPat[id])||[]).filter(o=>realPrimary(o)===id&&(o.q||0)>=.9&&(o.leads||[]).length>=12);return L.length?L[i%L.length]:null;};
+      (REAL?Promise.resolve():loadReal()).then(()=>{const o=pick();if(!o)return;return decodeReal(o).then(R=>{if(!host.isConnected)return;D._pats=o.pats;
         _set.call(v,R,(PAT[id].focus||[]).filter(l=>l!=='R'),(label||'')+' · real recording');
         if(!host.querySelector('.cs-real')){const n=document.createElement('p');n.className='note cs-real';const S=RSRC[o.ds]||{};
-          n.textContent='Real recording of this pattern ('+(S.short||o.ds)+' '+o.rec+(o.info?', '+o.info:'')+'), not this patient’s own ECG: its rate can differ from the vitals.';host.appendChild(n);}});}).catch(()=>{});};
+          n.textContent='A real recording'+(o.info?' ('+o.info+')':'')+', not this patient’s own ECG: its rate can differ from the vitals.';n.title='';host.appendChild(n);}});}).catch(()=>{});};
     return v;};
   {const _b=md_casesBuild;md_casesBuild=function(host){_b.apply(this,arguments);try{
     const sw=document.createElement('label');sw.className='set-tog cs-sw';sw.innerHTML='<span>Use real ECGs<small>When a good real recording of the case’s pattern exists, the case shows it.</small></span><input type="checkbox"'+(realOn()?' checked':'')+'>';

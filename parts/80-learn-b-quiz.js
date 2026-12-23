@@ -60,7 +60,7 @@ function ln_famAsk(p){const fam=ln_family(p.id);LN_Q.fam={pending:true,id:p.id,f
   const tag=$('lnFmt');(tag||$('qOpts')).before(box);$('qOpts').hidden=true;if(tag)tag.hidden=true;
   setTimeout(()=>{try{const b=box.querySelector('.ln-fb');if(b)b.focus({preventScroll:true});}catch(e){}},30);}
 function ln_famPick(f){const F=LN_Q.fam;if(!F||!F.pending)return;F.pending=false;const ok=f===F.fam;
-  try{const m=mxS();m.log.push([Date.now(),F.id,ok?1:0,Math.max(0,Date.now()-F.t0),0,'n','']);if(m.log.length>5000)m.log=m.log.slice(-5000);save();}catch(e){}
+  try{const m=mxS();m.log.push([Date.now(),F.id,ok?1:0,Math.max(0,Date.now()-F.t0),0,'n','']);logCap(m);save();}catch(e){}
   const box=$('lnFam');const R=ln_famRow(F.fam),C=ln_famRow(f);
   if(box){box.classList.add(ok?'ok':'no');box.innerHTML=ok?'<p class="ln-fq"><b>✓ '+esc(R[1])+'.</b> <span class="muted">Now the diagnosis.</span></p>':
     '<p class="ln-fq"><b>✕ Not '+esc(C?C[1].toLowerCase():f)+': this one is '+esc(R[1].toLowerCase())+'.</b></p><p class="note ln-fwhy">'+esc(R[2])+'</p><p class="note ln-fsrc">'+esc(LN_FAM_SRC)+'</p>';
@@ -90,10 +90,10 @@ function ln_afterAnswer(p,ok,fmt,mv){const box=$('qFb')&&$('qFb').querySelector(
 
 /* ---- mastery re-check page ---- */
 const LN_RC={host:null,run:null,v:null,round:false,seen:''};
-/* the first ECG of the pattern is a real recording when the library has one */
-function ln_rcItems(id){const p=PAT[id];let real=null;try{real=LAD.realFor(id);}catch(e){}const la=[];const near=ln_nearest(id);if(near&&qok(near))la.push(near);
+function ln_rcItems(id){const p=PAT[id];const rf=x=>{try{return LAD.realFor(x);}catch(e){return null;}};const la=[];const near=ln_nearest(id);if(near&&qok(near))la.push(near);
   (p.cx||[]).forEach(x=>{if(la.length<2&&qok(x)&&!la.includes(x)&&x!==id)la.push(x);});
-  const it=shuffle([id,id].concat(la)).map(x=>({id:x,s:Math.floor(Math.random()*1e6)}));if(real){const k=it.find(x=>x.id===id);k.o=real;}return it;}
+  const it=shuffle([id,id].concat(la)).map(x=>({id:x,s:Math.floor(Math.random()*1e6)}));/* look-alikes too, so a real tracing does not mark the pattern itself */
+  const dn=new Set();it.forEach(x=>{if(!dn.has(x.id)){dn.add(x.id);x.o=rf(x.id);}});return it;}
 function ln_rcOpts(it,target,D){let o=[];try{o=qzOpts(it.id,{D,exclude:it.o?it.o.pats:[]});}catch(e){o=[it.id];}if(!o.includes(it.id))o[0]=it.id;if(!target)return shuffle(o);
   if(!o.includes(target)){const i=o.findIndex(x=>x!==it.id);if(i>=0)o[i]=target;else o.push(target);}
   [...(PAT[target].cx||[])].forEach(x=>{if(o.length<4&&qok(x)&&!o.includes(x))o.push(x);});return shuffle(o.slice(0,4));}
@@ -120,7 +120,7 @@ function ln_rcShow(){const host=LN_RC.host,R=LN_RC.run;if(!host||!R)return;if(R.
   LN_RC.v=Viewer(c.querySelector('.ln-rcv'),{noNew:true,noFocus:true});LN_RC.v.set(D,[],'Re-check ECG');it.t0=Date.now();
   c.addEventListener('click',e=>{const a=e.target.closest('[data-ln-rca]');if(a&&!a.disabled){ln_rcAnswer(a.dataset.lnRca);return;}
     const s=e.target.closest('[data-ln-rcstop]');if(s){if(!s.dataset.sure){s.dataset.sure=1;s.textContent='Tap again: stop (it stays due)';return;}LN_RC.run=null;ln_rcRender();}});}
-function ln_rcAnswer(a){const R=LN_RC.run;if(!R)return;const it=R.items[R.i];if(!it||it.done)return;it.done=1;const ok=a===it.id||!!(it.o&&it.o.pats.includes(a));R.res.push({id:it.id,a,ok});
+function ln_rcAnswer(a){const R=LN_RC.run;if(!R)return;const it=R.items[R.i];if(!it||it.done||!it.t0||Date.now()-it.t0<300)return;it.done=1;LN_RC.host.querySelectorAll('[data-ln-rca]').forEach(b=>b.disabled=true);const ok=a===it.id||!!(it.o&&it.o.pats.includes(a));R.res.push({id:it.id,a,ok});
   try{record(PAT[it.id],ok,'k',Date.now()-(it.t0||Date.now()),a,!!it.o);if(!ok){S.conf=Array.isArray(S.conf)?S.conf:[];S.conf.push([Date.now(),it.id,a]);}}catch(e){}
   R.i++;try{save();}catch(e){}setTimeout(ln_rcShow,160);}
 function ln_rcPass(R){const tgt=R.res.filter(x=>x.id===R.id),oth=R.res.filter(x=>x.id!==R.id);return tgt.length>0&&tgt.every(x=>x.ok)&&oth.filter(x=>!x.ok).length<=1;}

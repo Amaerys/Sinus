@@ -38,7 +38,7 @@ function ln_due(m){const d=new Date(m.base||m.at||0);d.setHours(0,0,0,0);d.setDa
 function ln_eval(id,now){now=now||Date.now();const p=PAT[id];if(!p||p.nq)return false;const M=ln_mS();let m=M[id],ch=false;
   if(m&&m.st==='m'){const lim=ln_due(m)+(LN_GRACE+1)*DAY;if(now>=lim){m.st='s';m.drop=lim;m.why='missed';(m.h=m.h||[]).push([lim,0,'missed']);ch=true;}}
   if(!m||m.st!=='m'){const e=ln_earnInfo(id,m&&m.drop);
-    if(e.ok){const t=Math.min(now,e.last||now);m=M[id]=Object.assign(m||{},{st:'m',at:t,base:t,step:0,why:''});(m.h=m.h||[]).push([t,1,'earned']);ch=true;}}
+    if(e.ok){let t=Math.min(now,e.last||now);if(now-t>=LN_OFF[0]*DAY)t=now;m=M[id]=Object.assign(m||{},{st:'m',at:t,base:t,step:0,why:''});(m.h=m.h||[]).push([t,1,'earned']);ch=true;}}
   return ch;}
 function ln_evalAll(now){let ch=false;const by=ln_index();const ids=new Set(Object.keys(by).concat(Object.keys(ln_mS())));ids.forEach(id=>{if(ln_eval(id,now))ch=true;});
   if(ch){try{save();}catch(e){}}return ch;}
@@ -56,7 +56,7 @@ function ln_info(id,now){now=now||Date.now();const m=ln_mS()[id];let base=0;try{
 function ln_goal(e){const bits=[];if(e.n<LN_RULE.n)bits.push((LN_RULE.n-e.n)+' more answer'+(LN_RULE.n-e.n===1?'':'s'));
   if(e.n&&e.acc<LN_RULE.acc)bits.push('accuracy of 85% (now '+Math.round(e.acc*100)+'%)');
   if(e.days<LN_RULE.days)bits.push('practice on '+(LN_RULE.days-e.days)+' more day'+(LN_RULE.days-e.days===1?'':'s'));
-  if(!bits.length&&!e.tail)bits.push('three right answers in a row');
+  if(!bits.length&&!e.tail)bits.push('a run of three right answers');
   return bits.length?'Mastered after '+bits.join(', ')+'.':'Mastered on your next answer.';}
 function ln_stateLine(id){const I=ln_info(id);
   if(I.state==='mastered'){const k=I.step;const txt=I.dueNow?'Re-check due now'+(I.overdue?' ('+ln_days(I.overdue)+' over)':'')+'; take it by '+ln_dmy(I.lastDay)+' to keep it mastered':'Next re-check '+ln_dmy(I.due)+' (day '+LN_OFF[k]+' of 7, 14, 30, 60, 120)';return {cls:'m',label:'Mastered',txt};}
@@ -271,7 +271,7 @@ function ln_synCheck(){const bad=[],amb=[];ln_keys();
 let ln_needOn=false;
 function ln_needFn(){const due=ln_dueChecks();if(!due.length)return null;const M=ln_mS();const late=due.some(id=>Date.now()-ln_due(M[id])>3*DAY);
   return {score:late?3:2,title:due.length+' mastery re-check'+(due.length===1?'':'s')+' due',
-    sub:due.slice(0,3).map(id=>PAT[id].name).join(', ')+(due.length>3?' and '+(due.length-3)+' more':'')+': a short no-hint check keeps '+(due.length===1?'it':'them')+' mastered.',
+    sub:'A short check with no hints keeps '+(due.length===1?'it':'them')+' mastered.',
     action:{label:'Re-check now',run:()=>go('concept','recheck')}};}
 function ln_needs(){try{if(!ln_needOn&&typeof HOME2!=='undefined'&&HOME2&&typeof HOME2.addNeed==='function'){HOME2.addNeed(ln_needFn);ln_needOn=true;}}catch(e){}
   return ln_dueChecks();}
