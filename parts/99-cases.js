@@ -61,6 +61,6 @@
         fb.innerHTML='<p><b>'+(ok?'Right.':'No: it was '+(left?'A':'B')+'.')+'</b> How to tell them apart:</p><ul class="bul">'+tips.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><div class="btnrow"><button class="btn" data-du-next>Next</button></div>';
         fb.querySelector('[data-du-next]').onclick=()=>{st.i++;round();};});}
     round();}
-  try{if(!CON.duel){const t={id:'duel',name:'Look-alike duel',intro:'Two ECGs side by side: a pattern and the one it is mistaken for. Pick the one asked for. Real recordings where they exist.',eyebrow:'Drill',mode:true,sec:'practice',set:'drill',build:duelBuild};MODES.push(t);CON[t.id]=t;
-    if(N2_PMAP)N2_PMAP.duel=['practise','drill'];if(N2_PILLS&&N2_PILLS.practise){const k=N2_PILLS.practise.findIndex(p=>p[2]==='drill');N2_PILLS.practise.splice(k<0?N2_PILLS.practise.length:k,0,['concept-duel','Look-alike duel','drill']);}}}catch(e){}
+  try{if(!CON.duel){const t={id:'duel',name:'Look-alike duel',intro:'Two ECGs side by side: a pattern and the one it is mistaken for. Pick the one asked for. Real recordings where they exist.',eyebrow:'Drill',mode:true,sec:'practice',set:'read',build:duelBuild};MODES.push(t);CON[t.id]=t;
+    if(N2_PMAP)N2_PMAP.duel=['practise','read'];if(N2_PILLS&&N2_PILLS.practise){const k=N2_PILLS.practise.findIndex(p=>p[0]==='concept-gestalt');N2_PILLS.practise.splice(k<0?0:k,0,['concept-duel','Look-alike duel','read']);}}}catch(e){}
 })();

@@ -99,7 +99,7 @@ function h2_needsHtml(){const L=h2_needs();h2_needList=L;
 function h2_startItems(){const X=h2_X();const min=X.uiMin();const it=[];const M=D3HOME.mix;
   if(M.paused)it.push({icon:'▶',label:'Resume today’s mix',hint:Math.min(M.i,M.q.length)+' of '+M.q.length+' done',run:()=>X.resume()});
   it.push({icon:'◎',label:'Today’s mix · '+min+' min',hint:'Due, weak-spot, new and can’t-miss ECGs chosen for you',run:()=>D3HOME.startMix(min)});
-  it.push({icon:'⌁',label:'10-ECG baseline',hint:'Across every skill area, about 10 minutes',run:()=>h2_X().base()});
+  if(h2_answers()<10)it.push({icon:'⌁',label:'10-ECG baseline',hint:'Across every skill area, about 10 minutes',run:()=>h2_X().base()});
   it.push({icon:'?',label:'Name that ECG',hint:'Open quiz, every pattern mixed',run:()=>h2_scope('all')});
   const due=h2_due().length;if(due)it.push({icon:'↻',label:'Review '+h2_pl(due,'due pattern'),hint:'Spaced review',run:()=>h2_scope('due')});
   it.push({icon:'!',label:'Can’t-miss drill',hint:'The act-now patterns only',run:()=>h2_scope('danger')});
@@ -112,7 +112,6 @@ function h2_startItems(){const X=h2_X();const min=X.uiMin();const it=[];const M=
   try{if(S.mx&&S.mx.start)it.push({icon:'▦',label:'12-week plan session',hint:'Today’s session in the programme',run:()=>{go('plan');try{mxStart('session');}catch(e){}}});}catch(e){}
   if(CON.photos)it.push({icon:'◫',label:'My ECGs: add a photo',hint:'Photograph a paper ECG and tag it',run:()=>go('concept','photos')});
   if(CON.serial)it.push({icon:'⇄',label:'Serial ECGs',hint:'Old against new, side by side',run:()=>go('concept','serial')});
-  if(CON.boss)it.push({icon:'♜',label:'Boss fights',hint:'A module’s hardest ECGs',run:()=>go('concept','boss')});
   return it;}
 function h2_startSheet(){kitSheet('Start something','Every way to practise, in one place',h2_startItems());}
 function h2_moreMenu(){const X=h2_X();

@@ -8,11 +8,13 @@
 (function(){
   const T=N2_TABS;T.length=0;[['home','Today'],['learn','Learn'],['real','Real ECGs'],['practise','Practise'],['me','Me']].forEach(x=>T.push(x));
   Object.keys(N2_TABL).forEach(k=>delete N2_TABL[k]);T.forEach(([k,v])=>N2_TABL[k]=v);
-  const rs=N2_SETS.find(s=>s[0]==='read');if(rs)rs[1]='Quiz & cases';
+  /* 23/12/2026: Practise opens on the five that teach most; everything else is one tap away under More */
+  N2_SETS.length=0;[['read','Main'],['drill','More']].forEach(x=>N2_SETS.push(x));
   const REAL=['room','resources','casebook','concept-serial','concept-photos'];
   const pr=N2_PILLS.practise;
   N2_PILLS.real=REAL.map(t=>{const p=pr.find(x=>x[0]===t);return p?[p[0],t==='resources'?'Library':t==='room'?'Reading room':p[1]]:null;}).filter(Boolean);
-  N2_PILLS.practise=pr.filter(p=>!REAL.includes(p[0]));
+  const MAIN=[['quiz','Quiz'],['concept-cases','ER cases'],['concept-gestalt','Quick look'],['concept-mock','Mock exam']];
+  N2_PILLS.practise=MAIN.map(m=>[m[0],m[1],'read']).concat(pr.filter(p=>!REAL.includes(p[0])&&!MAIN.some(m=>m[0]===p[0])).map(p=>[p[0],p[1],'drill']));
   const tools=(N2_PILLS.tools||[]);const me=N2_PILLS.me;const k=me.findIndex(p=>p[0]==='@settings');
   me.splice(k<0?me.length:k,0,...tools);delete N2_PILLS.tools;
   /* special topics the owner asked for (paediatric, devices, tox and drugs, athletes and OH screening) live in Learn */
@@ -22,9 +24,12 @@
   /* views and pages */
   Object.assign(N2_VIEWS,{room:['real','room'],resources:['real','resources'],casebook:['real','casebook'],tools:['me','tools'],lab:['me','lab']});
   ['serial','photos'].forEach(id=>{N2_PMAP[id]=['real'];});
-  Object.keys(N2_PMAP).forEach(id=>{const v=N2_PMAP[id];if(v[0]==='tools')N2_PMAP[id]=['me',v[1]];});
+  Object.keys(N2_PMAP).forEach(id=>{const v=N2_PMAP[id];if(v[0]==='tools')N2_PMAP[id]=['me',v[1]];else if(v[0]==='practise')N2_PMAP[id]=['practise',['mock','cases','gestalt','duel'].includes(id)?'read':'drill'];});
+  Object.assign(N2_VIEWS,{danger:['practise','drill']});
+  /* the 12-week plan shows only once it has been started (search still finds it) */
+  const _ps=n2_pills;n2_pills=function(tab){const L=_ps.apply(this,arguments);let on=false;try{on=!!(S.mx&&S.mx.start);}catch(e){}return tab==='me'?L.filter(p=>p[2]!=='tools'&&(on||p[0]!=='plan')):L;}; /* the 12 single tools open from Toolkit, not as 12 more pills */
   TOPICS.forEach(id=>{N2_PMAP[id]=['learn','concept-topics'];});N2_PMAP.topics=['learn','concept-topics'];
-  const _po=n2_pageOf;n2_pageOf=function(id){const r=_po.apply(this,arguments);return r&&r[0]==='tools'?['me',r[1]]:r;};
+  const _po=n2_pageOf;n2_pageOf=function(id){const r=_po.apply(this,arguments);return r&&r[0]==='tools'?['me',r[1]]:r&&r[0]==='practise'&&r[1]!=='read'?['practise','drill']:r;};
   const _rt=n2_root;n2_root=function(tab){if(tab==='real')return 'room';if(tab==='tools')return 'tools';return _rt.apply(this,arguments);};
   /* pills in Me that point at a tools page should light up when that page is open */
   const _pl=n2_place;n2_place=function(v,arg){const r=_pl.apply(this,arguments);
@@ -36,7 +41,7 @@
       practise:'<path d="M9 4h6v4H9zM6 6H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1M8 13h8M8 17h5"/>'});}catch(e){}
   try{Object.assign(NAVH,{home:['Today','What is next, today’s rings and what needs you.'],
     real:['Real ECGs','The reading room, the library of real recordings, your casebook, serial ECGs and your own ECG photos.'],
-    practise:['Practise','Quiz and ER cases, the mock exam, drills and games.'],
+    practise:['Practise','Quiz, ER cases, look-alikes, quick look and the mock exam. More holds every other drill and game.'],
     me:['Me','Readiness, your competency map, weekly review, portfolio, the tools and settings.']});delete NAVH.tools;}catch(e){}
   try{if(lastInGroup)Object.keys(lastInGroup).forEach(k=>{if(!N2_TABL[k])delete lastInGroup[k];});}catch(e){}
   /* Special topics: one page that opens each topic */
