@@ -8475,7 +8475,7 @@ document.addEventListener('fullscreenchange',()=>{if(FV&&!document.fullscreenEle
 /* ---------- App shell helpers (PWA): install, offline library, repair, update-on-tap ---------- */
 const APP={prompt:null,reg:null,
   standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;},
-  sw(){return 'serviceWorker' in navigator&&/github\.io$|localhost$|127\.0\.0\.1$/.test(location.hostname)&&location.protocol!=='file:';},
+  sw(){return 'serviceWorker' in navigator&&/(^|\.)(github\.io|citrusgrove\.dev|pages\.dev|workers\.dev)$|^localhost$|^127\.0\.0\.1$/.test(location.hostname)&&location.protocol!=='file:';},
   install(){if(!APP.prompt)return;APP.prompt.prompt();APP.prompt.userChoice.finally(()=>{APP.prompt=null;const b=$('kitInstall');if(b)b.hidden=true;});},
   async saveOffline(msg){if(!REAL){try{await loadReal();}catch(e){}}if(!REAL){msg.textContent='Could not load the library index.';return;}const chs=[...new Set(REAL.recs.map(o=>o.ch).filter(Boolean))];let k=0;
     for(const ch of chs){msg.textContent='Saving real ECGs… '+(++k)+' / '+chs.length;try{await loadChunk(ch);}catch(e){msg.textContent='Stopped: '+e.message+'. Try again on Wi-Fi.';return;}}
