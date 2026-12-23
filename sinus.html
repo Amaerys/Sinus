@@ -8176,7 +8176,7 @@ function openSettings(){const u=uiS();const kb=storeKB();const errs=(S.errs||[])
   $('rstBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase everything (copy a backup first)';return;}save.blocked=true;try{Object.keys(localStorage).filter(k=>/^(sinus|kit_)/i.test(k)||k===KEY).forEach(k=>localStorage.removeItem(k));}catch(x){}try{indexedDB.deleteDatabase&&['sinus','sinus-casebook','sinusCB','sinus-photos'].forEach(n=>indexedDB.deleteDatabase(n));}catch(x){}location.reload();});}
 function redrawAll(){try{[lv,qv,mv,labv].forEach(v=>v&&v.redraw());}catch(e){}}
 /* ---- stability ---- */
-const APPVER='2026.12.15';
+const APPVER='2026.12.25';
 function migrate(){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!obj(S))S={};S.v=S.v||1;['stats','studied','srs'].forEach(k=>{if(!obj(S[k]))S[k]={};Object.keys(S[k]).forEach(id=>{const e=S[k][id];if(k==='studied'?e==null:!obj(e))delete S[k][id];});});Object.keys(S.stats).forEach(id=>{const e=S.stats[id];e.n=+e.n||0;e.c=+e.c||0;});Object.keys(S.srs).forEach(id=>{const e=S.srs[id];e.due=+e.due||0;});if(!obj(S.meas))S.meas={n:0,c:0};['xp','best','streak'].forEach(k=>{S[k]=Math.max(0,Math.round(+S[k]||0));});['mx','exams','cal','glue','round','tools','labs','play','est','teach','why','badges','ui'].forEach(k=>{if(k in S&&!obj(S[k]))delete S[k];});if(S.days&&!Array.isArray(S.days))S.days=[];if(S.v<2){S.v=2;}stFix(S);}
 /* stFix(o): type-check the deeper parts of a state object, repair in place, return the list of problems found (WP04).
    migrate() repairs silently; the backup restore (#bkGo) refuses a backup that has any problem. */
@@ -12543,7 +12543,8 @@ function d3_plan(min){min=d3_N[min]?min:10;const P=d3_pstats();const any=Object.
   let g=take(due.filter(id=>kind(id)==='green'),'due',nBen);g+=take(unseen('green').slice(0,Math.ceil(nBen/2)),'new',nBen-g);g+=take(seen('green'),'ben',nBen-g);take(unseen('green'),'new',nBen-g);
   /* a first baseline goes round every skill area once */
   if(!any)d3_AREAS.forEach(A=>{if(!items.some(x=>d3_areaOf(x.id)===A.id))take(bySeq(ids.filter(id=>d3_areaOf(id)===A.id)),'new',1);});
-  take(due,'due',N);take(d3_weak(N),'weak',N);
+  take(due,'due',N);take(d3_conf().filter(e=>Date.now()-e.last<14*DAY).flatMap(e=>[e.a,e.b]),'weak',4); /* both halves of his latest mix-ups */
+  take(d3_weak(N),'weak',N);
   take(unseen('amber'),'new',Math.max(1,Math.round(N*.2)));take(acc(Object.keys(P).filter(id=>PAT[id])),'weak',N);cap=N;take(bySeq(ids.filter(id=>!P[id])),'new',N);
   const q=d3_shuf(items.slice());try{if(window.CITRUSPLAN&&CITRUSPLAN.today().light)q.sort((a,b)=>(b.k==='due')-(a.k==='due'));}catch(e){}
   const cnt={due:0,weak:0,new:0,cm:0,ben:0};items.forEach(x=>cnt[x.k]++);

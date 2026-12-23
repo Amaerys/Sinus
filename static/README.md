@@ -2,8 +2,8 @@
 
 Sinus is an installable web app for learning to read ECGs:
 - animated physiology
-- 124 patterns
-- more than 1,000 real ECGs from open databases
+- 135 patterns
+- more than 6,300 real ECGs from open databases
 - a 12-week plan
 - a reading room, a machine-read pipeline and a bedside monitor
 
