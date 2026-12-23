@@ -97,17 +97,17 @@ function h2_needsHtml(){const L=h2_needs();h2_needList=L;
 
 /* ---- the + sheet (every way to start) and the ⋯ menu ---- */
 function h2_startItems(){const X=h2_X();const min=X.uiMin();const it=[];const M=D3HOME.mix;
-  if(M.paused)it.push({icon:'▶',label:'Resume today’s mix',hint:Math.min(M.i,M.q.length)+' of '+M.q.length+' done',run:()=>X.resume()});
+  if(M.paused)it.push({icon:'play',label:'Resume today’s mix',hint:Math.min(M.i,M.q.length)+' of '+M.q.length+' done',run:()=>X.resume()});
   it.push({icon:'◎',label:'Today’s mix · '+min+' min',hint:'Due, weak-spot, new and can’t-miss ECGs chosen for you',run:()=>D3HOME.startMix(min)});
   if(h2_answers()<10)it.push({icon:'⌁',label:'10-ECG baseline',hint:'Across every skill area, about 10 minutes',run:()=>h2_X().base()});
   it.push({icon:'?',label:'Name that ECG',hint:'Open quiz, every pattern mixed',run:()=>h2_scope('all')});
   const due=h2_due().length;if(due)it.push({icon:'↻',label:'Review '+h2_pl(due,'due pattern'),hint:'Spaced review',run:()=>h2_scope('due')});
   it.push({icon:'!',label:'Can’t-miss drill',hint:'The act-now patterns only',run:()=>h2_scope('danger')});
-  if(CON.round)it.push({icon:'☰',label:'The Round',hint:'A shift of ECGs, about 25 minutes',run:()=>go('concept','round')});
-  if(CON.mock)it.push({icon:'✎',label:'Mock exam',hint:'Adaptive, can’t-miss weighted',run:()=>go('concept','mock')});
-  else it.push({icon:'✎',label:'20-ECG exam',hint:'8 can’t-miss + 12 mixed',run:()=>{h2_scope('all');setTimeout(()=>{const b=$('qExam');if(b&&!b.hidden)b.click();},60);}});
+  if(CON.round)it.push({icon:'stethoscope',label:'The Round',hint:'A shift of ECGs, about 25 minutes',run:()=>go('concept','round')});
+  if(CON.mock)it.push({icon:'pen',label:'Mock exam',hint:'Adaptive, can’t-miss weighted',run:()=>go('concept','mock')});
+  else it.push({icon:'pen',label:'20-ECG exam',hint:'8 can’t-miss + 12 mixed',run:()=>{h2_scope('all');setTimeout(()=>{const b=$('qExam');if(b&&!b.hidden)b.click();},60);}});
   it.push({icon:'▤',label:'Reading room',hint:'High-volume real ECGs',run:()=>go('room')});
-  if(CON.ecgday)it.push({icon:'☀',label:'Case of the day',hint:h2_dayDone()?'Read today ✓':'A real ECG, chosen for today',run:()=>go('concept','ecgday')});
+  if(CON.ecgday)it.push({icon:'sun',label:'Case of the day',hint:h2_dayDone()?'Read today ✓':'A real ECG, chosen for today',run:()=>go('concept','ecgday')});
   try{const nx=cuNextLesson();if(nx)it.push({icon:'§',label:'Next lesson: '+nx.name,hint:(MODS.find(m=>m.id===nx.mod)||{}).name||'Continue',run:()=>go('lesson',nx.id)});}catch(e){}
   try{if(S.mx&&S.mx.start)it.push({icon:'▦',label:'12-week plan session',hint:'Today’s session in the programme',run:()=>{go('plan');try{mxStart('session');}catch(e){}}});}catch(e){}
   if(CON.photos)it.push({icon:'◫',label:'My ECGs: add a photo',hint:'Photograph a paper ECG and tag it',run:()=>go('concept','photos')});
@@ -166,7 +166,7 @@ function h2_bdDue(){const D=h2_due();if(!D.length)return null;
 function h2_bdWeak(){let W=[];try{W=READY.weak(5);}catch(e){}if(!W.length)return null;
   return '<div class="h2-kick">Weak spots</div><ul class="h2-blist">'+W.map(id=>{const e=READY.pattern(id)||{};const pc=e.n?Math.round(e.c/e.n*100):null;return '<li><span>'+esc(PAT[id].name)+(pc!=null?' <small class="mono">'+pc+'%</small>':'')+'</span><button class="tool h2-bsm" data-h2drill="'+id+'" aria-label="Drill '+esc(PAT[id].name)+'">Drill</button></li>';}).join('')+'</ul><div class="h2-acts"><button class="btn ghost" data-h2ring="2">Weak-spot map</button></div>';}
 function h2_bdQuick(){const A=(ic,l,attr)=>'<button class="h2-qa" '+attr+'><span aria-hidden="true">'+ic+'</span>'+esc(l)+'</button>';
-  return '<div class="h2-kick">Quick start</div><div class="h2-qgrid">'+A('◎','Mix','data-d3start')+(CON.round?A('☰','Round','data-h2go="concept|round"'):'')+(CON.mock?A('✎','Mock','data-h2go="concept|mock"'):'')+A('▤','Reading room','data-h2go="room"')+A('!','Can’t-miss','data-h2scope="danger"')+A('+','Everything','data-h2start')+'</div>';}
+  return '<div class="h2-kick">Quick start</div><div class="h2-qgrid">'+A(sgn('shuffle'),'Mix','data-d3start')+(CON.round?A(sgn('stethoscope'),'Round','data-h2go="concept|round"'):'')+(CON.mock?A(sgn('pen'),'Mock','data-h2go="concept|mock"'):'')+A(sgn('book'),'Reading room','data-h2go="room"')+A(sgn('bolt'),'Can’t-miss','data-h2scope="danger"')+A(sgn('repeat'),'Everything','data-h2start')+'</div>';}
 function h2_bd(){let el=$('h2Board');
   if(!h2_wide||typeof D3HOME==='undefined'||!h2_X()){if(el){el.innerHTML='';el.hidden=true;}document.body.classList.remove('h2-bd');return;}
   if(!el){el=document.createElement('aside');el.id='h2Board';el.className='h2-board';el.setAttribute('aria-label','Board');document.body.appendChild(el);

@@ -1,0 +1,88 @@
+/* ===== Training pages (99-gym-*.js, 23/12/2026) ===== */
+.gy-bar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.gy-bar .tool{min-height:44px;padding:0 14px}
+.gy-count{margin:0 0 10px;color:var(--muted);font-size:13px;min-height:18px}
+.gy .md-ecg{position:relative;min-width:0}
+.gy-opts .opt{min-height:52px;line-height:1.25}
+.gy-ov{position:absolute;inset:0;pointer-events:none}
+.gy-ov i{position:absolute;box-sizing:border-box;border:2.5px solid #e8620c;border-radius:4px;background:rgba(232,98,12,.08)}
+.gy-fb{position:relative;overflow:hidden}
+.gy-fb p{margin:0 0 6px}
+.gy-t{color:var(--muted);font-size:13px}
+.gy-src{font-size:12px}
+.gy-apart{margin:8px 0;padding-top:8px;border-top:1px solid var(--line)}
+.gy-apart .bul,.gy-fb .bul{margin:4px 0 6px}
+.gy-auto{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--good);transform-origin:left;animation:gyauto 2.6s linear forwards}
+.gy-auto[hidden]{display:none}
+@keyframes gyauto{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.gy .gy-okish{border-color:var(--muted)!important}
+.gy-split{margin:8px 0}
+.gy-split summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-weight:600}
+.gy-split ol{margin:4px 0 8px;padding-left:20px}
+/* four tiles */
+.gy-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.gy-tiles.row{grid-template-columns:1fr}
+.gy-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:7px;border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);text-align:left;font:500 14px/1.35 var(--f-body);cursor:pointer;min-width:0}
+.gy-tile canvas{display:block;max-width:100%;border-radius:4px}
+.gy-cvs{display:grid;gap:3px;width:100%}
+.gy-tile:disabled{cursor:default;color:var(--fg)}
+.gy-tile.right{border-color:var(--good);background:var(--good-soft)}
+.gy-tile.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.gy-pickb{width:100%;margin-top:8px;min-height:48px}
+.gy-pickb:disabled{opacity:1}
+.gy-pickb.gy-yes{background:var(--good-soft);border-color:var(--good);color:var(--fg)}
+/* marking */
+.gy-strip{overflow-x:auto;overflow-y:hidden;border:1px solid var(--line);border-radius:8px;margin:8px 0;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.gy-in{position:relative;cursor:crosshair}
+.gy-in canvas{display:block}
+.gy-in.iv{padding-bottom:58px;touch-action:pan-y;background:var(--surface-2)}
+.gy-lay{position:absolute;inset:0;pointer-events:none}
+.gy-shade{position:absolute;top:0;bottom:0;background:rgba(60,50,48,.32)}
+.gy-flag{position:absolute;top:0;bottom:0;width:2.5px;margin-left:-1px;background:#1d4ed8}
+.gy-flag::before{content:"";position:absolute;top:0;left:-5px;width:13px;height:13px;border-radius:50%;background:#1d4ed8}
+.gy-flag.bad,.gy-flag.bad::before{background:#c43b2e}
+.gy-true{position:absolute;top:0;bottom:0;border-radius:3px}
+.gy-true.hit{background:rgba(27,122,80,.28)}
+.gy-true.miss{background:rgba(196,59,46,.30);outline:2px solid #c43b2e;outline-offset:-2px}
+.gy-true.also{background:rgba(90,80,78,.16);outline:1.5px dashed rgba(60,50,48,.55);outline-offset:-1.5px}
+.gy-in.iv .gy-true{bottom:58px}
+.gy-line{position:absolute;top:0;bottom:0;width:0}
+.gy-line i{position:absolute;top:0;bottom:46px;left:-1px;width:2px;background:#1d4ed8}
+.gy-grip{position:absolute;bottom:4px;left:-24px;width:48px;height:48px;border-radius:50%;border:2px solid #1d4ed8;background:var(--surface);pointer-events:auto;touch-action:none;cursor:grab}
+.gy-grip::after{content:"";position:absolute;inset:14px 18px;border-left:2px solid #1d4ed8;border-right:2px solid #1d4ed8}
+.gy-paint .md-tile{background:transparent}
+.gy-paint .md-tile.up{background:rgba(196,59,46,.20);border-color:#c43b2e}
+.gy-paint .md-tile.dn{background:rgba(29,78,216,.18);border-color:#1d4ed8}
+.gy-up[aria-pressed="true"]{background:#c43b2e!important;border-color:#c43b2e!important;color:#fff!important}
+.gy-dn[aria-pressed="true"]{background:#1d4ed8!important;border-color:#1d4ed8!important;color:#fff!important}
+.gy-cnt{align-self:center;color:var(--muted)}
+/* shift */
+.gy-clock{display:flex;align-items:center;gap:12px;margin:0 0 10px}
+.gy-clock b{font-size:24px}
+.gy-clock span{color:var(--muted);font-size:13px;flex:1}
+.gy-min{float:right;color:var(--muted);text-transform:none;letter-spacing:0}
+.gy-wait{display:grid;gap:10px;margin-top:10px}
+.gy-pt{display:block;width:100%;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);text-align:left;font:500 15px/1.35 var(--f-body);cursor:pointer;min-width:0}
+.gy-ptx{display:block;margin-bottom:8px}
+.gy-ptx b{display:block;font-size:16px}
+.gy-ptx small{color:var(--muted);font-size:13px}
+.gy-pt canvas{display:block;max-width:100%;border-radius:4px}
+/* home row and numbers */
+.gy-hrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.gy-hrow .btn{min-height:48px;padding:0 8px}
+.gy-charts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.gy-chart{margin:0;min-width:0}
+.gy-chart figcaption{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.gy-chart svg{display:block;width:100%;height:auto;overflow:visible}
+.gy-chart .g{stroke:var(--line);stroke-width:1}
+.gy-chart text{fill:var(--muted);font:500 9.5px var(--f-mono)}
+.gy-chart polyline{fill:none;stroke:var(--accent-ink);stroke-width:2;stroke-linejoin:round}
+.gy-chart circle{fill:var(--accent-ink);stroke:var(--surface);stroke-width:2}
+.gy-chart rect{fill:transparent}
+.gy-tip{min-height:20px;margin:8px 0 0;color:var(--muted);font-size:13px}
+.gy-tw{overflow-x:auto}
+.gy-tw table{border-collapse:collapse;font-size:13px;width:100%}
+.gy-tw th,.gy-tw td{text-align:left;padding:6px 10px 6px 0;border-bottom:1px solid var(--line);white-space:nowrap}
+@media (min-width:900px){.gy-tiles.row{max-width:900px}.gy-hrow{grid-template-columns:repeat(4,1fr)}.gy-tiles:not(.row){grid-template-columns:repeat(4,1fr)}}
+@media (max-width:759px){.gy .card{padding:14px}.gy .md-2col{gap:10px}}
+@media (prefers-reduced-motion:reduce){.gy-auto{display:none}}

@@ -1,0 +1,4 @@
+.sg{display:inline-block;vertical-align:-.22em;flex:none;max-width:none}
+.sg+span{margin-left:6px}
+.ti .sg,.ki .sg{vertical-align:middle}
+button .sg,a .sg{pointer-events:none}

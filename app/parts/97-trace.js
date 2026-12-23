@@ -96,11 +96,11 @@ async function tr_view(r){if(!r.trace){toast('No trace saved yet.');return;}
   try{const D=await tr_toD(r.trace);const v=Viewer($('trView'),{noNew:true,noFocus:true});v.set(D,[],'Your ECG, traced');}catch(e){$('trView').innerHTML='<p class="note">Could not open the trace.</p>';}}
 /* hold menu on a photo: the WP08 items plus trace it / open the trace */
 ph_tileMenu=function(r){const pr=ph_primary(r.pats);kitSheet(pr?PAT[pr].name:'Untagged photo',(r.date||'No date')+(r.set?' · '+(PH_SET[r.set]||r.set):''),[
-  {label:'View',icon:'🔍',run:()=>ph_viewSheet(r)},
-  {label:r.trace?'Trace it again':'Trace into a waveform',hint:'Turn the photo into a tracing you can measure',icon:'〰',run:()=>tr_open(r)}].concat(r.trace?[
-  {label:'Open the traced ECG',icon:'▶',run:()=>tr_view(r)}]:[]).concat([
-  {label:'Edit the tag',icon:'✎',run:()=>ph_editExisting(r,'tag')},
-  {label:'Blur more of it',hint:'Cover anything else that could identify the patient',icon:'▒',run:()=>ph_editExisting(r,'blur')},
-  {label:'Delete',icon:'🗑',danger:true,run:async()=>{try{await ph_del(r.id);}catch(e){toast('Could not delete it.');return;}vib(8);ph_home(PH.host);snack('Photo deleted',async()=>{try{await ph_put(r);ph_home(PH.host);}catch(e){toast('Could not restore it.');}});}}]));};
+  {label:'View',icon:'search',run:()=>ph_viewSheet(r)},
+  {label:r.trace?'Trace it again':'Trace into a waveform',hint:'Turn the photo into a tracing you can measure',icon:'pulse',run:()=>tr_open(r)}].concat(r.trace?[
+  {label:'Open the traced ECG',icon:'play',run:()=>tr_view(r)}]:[]).concat([
+  {label:'Edit the tag',icon:'pen',run:()=>ph_editExisting(r,'tag')},
+  {label:'Blur more of it',hint:'Cover anything else that could identify the patient',icon:'pen',run:()=>ph_editExisting(r,'blur')},
+  {label:'Delete',icon:'bin',danger:true,run:async()=>{try{await ph_del(r.id);}catch(e){toast('Could not delete it.');return;}vib(8);ph_home(PH.host);snack('Photo deleted',async()=>{try{await ph_put(r);ph_home(PH.host);}catch(e){toast('Could not restore it.');}});}}]));};
 window.SINUS_TRACE={fromCanvas:(cv,layout)=>tr_from(cv,layout||'12r'),pack:tr_pack,toD:tr_toD,open:tr_open,view:tr_view};
 if(navigator.webdriver)window.SINUS_TRACE.synth=(id,seed)=>synth(makeParams(PAT[id],seed));
