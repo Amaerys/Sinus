@@ -3734,7 +3734,7 @@ function tplFor(L,P,kind){
       comps.push([dd+(d-dd)*.5,(d-dd)*.38+8,ta]);
       if(i>=0&&i<3) Ta=[-.25,-.18,-.04][i];
     }
-    if(morph==='wpw'){const sg=(r+s)>=0?1:-1; comps.push([24,15,sg*.34]); Ta*=.4;}
+    if(morph==='wpw'){/* the delta wave climbs straight into the R: a slur, never a separate bump that looks like a P wave */const sg=(r+s)>=0?1:-1,da=sg*Math.min(.36,.45*Math.max(r,-s)+.05); comps.push([20,9,da*.34],[32,9,da*.66],[44,9.5,da]); Ta*=.4;}
     if(morph==='lvh'){ if(['I','aVL','V5','V6'].includes(L)){st=-.09;Ta=-.25;} else if(L==='V4') Ta=.12; }
   } else if(morph==='lbbb'){
     d=Math.max(P.qrs,130);
@@ -3777,7 +3777,7 @@ function tplFor(L,P,kind){
     if(P.st[L]!=null) st+=P.st[L];
     if(kind==='N'&&!P.flags.u&&!P.flags.peakT&&P.rate<92&&(morph==='normal'||morph==='lvh')&&T.a>0.08){const ua={V2:.045,V3:.05,V4:.035}[L];if(ua)extra.push([T.c+1.9*T.sr+70,30,ua]);}
   }
-  const tpl={d,comps,extra,T,st:st?{a:st,j:d-4,e:T.c+1.2*T.sr,k2:Math.max(8,T.sr*.6)}:null,span:Math.max(T.c+4*T.sr,P.flags.u?qt+240:0,d+200)};
+  const tpl={d,comps,extra,T,st:st?{a:st,j:d-4,e:T.c+1.2*T.sr,k2:Math.max(8,T.sr*.6)}:null,span:Math.max(T.c+4*T.sr,P.flags.u?qt+240:0,d+200,...extra.map(c=>c[0]+4*c[1]))};/* the late parts count too: a biphasic T must run out, not be cut off */
   P._c[key]=tpl; return tpl;}
 function evalTpl(tp,t){let v=0;for(const c of tp.comps)v+=c[2]*g(t,c[0],c[1]);for(const c of tp.extra)v+=c[2]*g(t,c[0],c[1]);v+=Tval(tp.T,t);if(tp.st)v+=tp.st.a*box(t,tp.st.j,tp.st.e,5,tp.st.k2);return v;}
 function pTpl(L,P,kind){
@@ -3836,8 +3836,9 @@ function makeEvents(P,r){
       let kind='N',amp=1;
       if(P.flags.ashman&&lastLong){kind='A';}
       if(P.flags.prex){amp=r.range(.75,1.3);}
-      V.push({t,kind,amp});
-      let step=P.flags.prex?rr*(.55+r()*.9):rr*(.5+r()*1.0);
+      /* pre-excited AF: the share of each beat that comes down the pathway differs, so the QRS width does too (about 135 to 200 ms); a cycle under about 185 ms is hardly ever seen */
+      let step=P.flags.prex?rr*(.74+Math.pow(r(),1.6)*.675):rr*(.5+r()*1.0);
+      V.push(P.flags.prex?{t,kind,amp,qw:Math.min(r.range(1.1,1.65),step*.88/123)}:{t,kind,amp});
       lastLong=false;
       if(P.flags.ashman){k++; if(k%5===3){step=rr*1.6;} else if(k%5===4){step=rr*.48;lastLong=true;}}
       t+=step;
@@ -3879,15 +3880,17 @@ function synth(P){
         for(let k=k0;k<=k1;k++){const t=k*DT-a.t;let v=0;for(const c of comps)v+=c[2]*g(t,c[0],c[1]);s[k]+=v;}
         const ps=P.prSeg[L]; if(ps&&a.cond){const k2=Math.min(NS-1,Math.ceil((a.t+a.pr+10)/DT));for(let k=k0;k<=k2;k++){const t=k*DT-a.t;s[k]+=ps*box(t,88,a.pr-6,8,6);}}
       }
-      for(const v of ev.V){const tp=tplFor(L,P,v.kind); if(v.t+tp.span<0||v.t-20>NS*DT) continue;
+      if(!P.flags.sine)for(const v of ev.V){const tp=tplFor(L,P,v.kind); if(v.t+tp.span<0||v.t-20>NS*DT) continue;
         const k0=Math.max(0,Math.floor((v.t-20)/DT)),k1=Math.min(NS-1,Math.ceil((v.t+tp.span)/DT));
-        const am=(v.amp||1)*(1+v.j)*(1+lm*Math.sin(2*Math.PI*RS.f*v.t/1000+RS.ph+.6)),tw=v.tw||1,TQ=Math.max(130,(P.qrs||90)+20),k1w=tw>1?Math.min(NS-1,Math.ceil((v.t+TQ+(tp.span-TQ)*tw)/DT)):k1;
-        for(let k=k0;k<=k1w;k++){const tt=k*DT-v.t;s[k]+=am*evalTpl(tp,tt<=TQ||tw===1?tt:TQ+(tt-TQ)/tw);}}
+        const am=(v.amp||1)*(1+v.j)*(1+lm*Math.sin(2*Math.PI*RS.f*v.t/1000+RS.ph+.6)),tw=v.tw||1,TQ=v.qw?130:Math.max(130,(P.qrs||90)+20),k1w=tw>1||v.qw?Math.min(NS-1,Math.ceil((v.t+TQ*(v.qw||1)+(tp.span-TQ)*tw)/DT)):k1;
+        for(let k=k0;k<=k1w;k++){const t0=k*DT-v.t,tt=v.qw?(t0<=TQ*v.qw?t0/v.qw:TQ+t0-TQ*v.qw):t0;s[k]+=am*evalTpl(tp,tt<=TQ||tw===1?tt:TQ+(tt-TQ)/tw);}}
     }
     for(let k=0;k<NS;k++){
       const t=k*DT, ts=t/1000; emg=.82*emg+.18*r.gauss(); let v=.032*Math.sin(2*Math.PI*P._resp.f*ts+P._resp.ph+(ph[0]>3.14?Math.PI:0)+.3)+.008*Math.sin(2*Math.PI*.05*ts+ph[4])+P.noise*.55*r.gauss()+.014*emg*(.7+.3*Math.sin(2*Math.PI*.31*ts+ph[2]))+.0035*Math.sin(2*Math.PI*60*ts+ph[1]);
       if(P.rhythm==='af'||(P._afWin&&t>=P._afWin[0]&&t<P._afWin[1])){const a=afA[L]||.025;v+=a*(Math.sin(2*Math.PI*5.3*ts+ph[1])*.6+Math.sin(2*Math.PI*6.7*ts+ph[2])*.4+Math.sin(2*Math.PI*7.9*ts+ph[4])*.3)*(.7+.3*Math.sin(2*Math.PI*.4*ts));}
       if(P.rhythm==='flutter'){const p=(((t-P._fph)%200)+200)%200/200;const w=p<.65?1-2*p/.65:-1+2*(p-.65)/.35;v+=flA[L]*w;}
+      /* sine wave: the broad QRS runs straight into the T, with no flat line between them */
+      if(P.flags.sine){const a={I:.55,II:1.15,III:.65,aVR:-.85,aVL:-.12,aVF:.9,V1:-.8,V2:-1.2,V3:-.9,V4:.75,V5:1.15,V6:1.1}[L],p=2*Math.PI*(t-ev.V[0].t)*P.rate/60000;v+=a*(Math.sin(p)+.2*Math.sin(2*p+.7));}
       if(P.rhythm==='vf'){const env=(.35+.25*Math.sin(2*Math.PI*.35*ts+ph[0]))*(P.vfAmp||1);v+=env*Math.abs(ph[3])*1.4*(Math.sin(2*Math.PI*4.6*ts+ph[1])*.6+Math.sin(2*Math.PI*6.1*ts+ph[2])*.35+Math.sin(2*Math.PI*3.3*ts+ph[4])*.25);}
       if(P.rhythm==='tdp'){const env=P.flags.poly?(.55+.45*Math.sin(2*Math.PI*ts*.9+ph[0])*Math.sin(2*Math.PI*ts*.37+ph[2])):Math.sin(2*Math.PI*ts/3.2+ph[0]*.2);const w=Math.sin(2*Math.PI*3.9*ts+ph[1]*.1);v+=ph[3]*1.25*env*Math.sign(w)*Math.pow(Math.abs(w),1.6);}
       if(P.flags.shiver) v+=.035*Math.sin(2*Math.PI*9*ts+ph[2])*Math.sin(2*Math.PI*1.3*ts)+.02*r.gauss();
@@ -4568,7 +4571,7 @@ PATS.push(
   look:['Regular wide QRS at 20–40/min','No P waves related to the QRS','Axis often bizarre','Discordant T waves'],
   pearl:'The lowest backup pacemaker and the least responsive to atropine: prepare to pace. Look for hyperkalaemia, drug toxicity and ischaemia.',cx:['aivr','chb','sinewave'],
   bk:[['Idioventricular escape runs at 20–40/min; about 50–110/min is AIVR; faster is VT.','8:51'],['Response to chronotropes: sinus best, junctional next, idioventricular worst.','8:49']]},
- {id:'antidromic',mod:'vent',name:'Antidromic AVRT',q:'antidromic AVRT',p:r=>({rhythm:'vt',rate:r.int(200,235),vqrs:r.int(160,180),vAxis:-30,vPrec:'conc',flags:{noA:true}}),focus:['R','V1','V4'],
+ {id:'antidromic',mod:'vent',name:'Antidromic AVRT',q:'antidromic AVRT',p:r=>({rhythm:'vt',rate:r.int(200,235),vqrs:r.int(160,180),vAxis:-60,vPrec:'conc',flags:{noA:true}}),focus:['R','V1','V4'],
   vig:'22-year-old with known WPW, sudden fast palpitations; BP 98/64.',
   sum:'Re-entry runs down the accessory pathway and back up the AV node: a fast, regular, fully pre-excited broad-complex tachycardia that looks exactly like VT.',
   look:['Regular, very fast broad-complex tachycardia','Slurred onset of every QRS (maximal pre-excitation)','Often concordant precordial complexes','No visible P waves; delta wave on the sinus ECG'],
@@ -4666,7 +4669,7 @@ PATS.push(
   look:['Sinus tachycardia with a QRS over 100–120 ms','Tall terminal R wave in aVR (≥ 3 mm)','Deep, wide S waves in I and aVL (rightward terminal forces)','Long QT (potassium-channel blockade as well)'],
   pearl:'IV sodium bicarbonate 1–2 mmol/kg, repeated until the QRS narrows. Other sodium-channel blockers: class IA/IC antiarrhythmics, diphenhydramine, cocaine, carbamazepine, hydroxychloroquine, propranolol.',cx:['ivcd','hyperk','rbbb'],
   bk:[['A terminal R in aVR of 3 mm or more predicts seizures and ventricular arrhythmias in tricyclic poisoning.','2:11'],['Bicarbonate 1–2 mmol/kg bolus every 1–2 minutes until the QRS narrows; list of other sodium-channel blockers.','15:112–114']]},
- {id:'sinewave',mod:'meta',name:'Severe hyperkalaemia: sine wave',q:'hyperkalemia sine wave',p:r=>({rhythm:'vt',rate:r.int(45,60),vqrs:r.int(230,260),vAxis:60,vPrec:'pos',flags:{noA:true}}),focus:['R','V2','II'],
+ {id:'sinewave',mod:'meta',name:'Severe hyperkalaemia: sine wave',q:'hyperkalemia sine wave',p:r=>({rhythm:'vt',rate:r.int(56,78),vqrs:r.int(230,260),vAxis:60,vPrec:'pos',flags:{noA:true,sine:true}}),focus:['R','V2','II'],
   vig:'Dialysis patient who missed two sessions: weak, drowsy, BP 86/50; potassium result pending.',
   sum:'The end stage of hyperkalaemia: P waves gone, the QRS so wide that it merges with the T wave into a slow, smooth sine wave. VF or asystole follows.',
   look:['No P waves','Extremely wide QRS blending into the T wave','No isoelectric ST segment anywhere','Slow rate (but it can be faster)'],
@@ -9464,7 +9467,7 @@ const _openLessonE=openLesson;openLesson=function(id){_openLessonE(id);try{let h
          (R V2 1.0, V3 1.5 mV) where the generator drew rS complexes. Override the precordial QRS so the delta wave
          (sign follows r+s) is positive there. P.qrs is set so the answer key and the lesson agree that the QRS is wide. */
   const cal_wpw=s=>{cal_ov(s,'V1',{r:.45,s:-.45});cal_ov(s,'V2',{r:1.0,s:-.55});cal_ov(s,'V3',{r:1.1,s:-.35});s.qrs=124;return s;};
-  cal_wrap('wpw',cal_wpw);cal_wrap('preaf',s=>{s.qrs=124;return s;});
+  cal_wrap('wpw',cal_wpw);cal_wrap('preaf',s=>{cal_wpw(s);s.qrs=160;return s;});
 
   /* 11. Self-check fixes (generator claims that the drawn signal did not meet). The measured QRS is about 0.9 x the
          parameter for the 'normal' morphology, so a stated widening must start higher to be seen. */
@@ -19476,7 +19479,7 @@ const GY=(function(){
   /* the next ECG starts right under the header, so a phone never has to scroll back up */
   function top(el){try{const h=document.querySelector('header.top');const t=el.getBoundingClientRect().top-(h?h.getBoundingClientRect().bottom:0)-8;if(t<-4||t>120)window.scrollBy({top:t,behavior:'auto'});}catch(e){}}
   function look(el){try{const r=el.getBoundingClientRect(),bn=$('botnav'),h=innerHeight-((bn&&bn.offsetParent)?bn.offsetHeight:0);if(r.bottom>h-8)window.scrollBy({top:Math.min(r.bottom-h+14,r.top-80),behavior:REDUCE?'auto':'smooth'});}catch(e){}}
-  function page(t){t.gy=true;const b0=t.build;t.build=host=>{const r=b0(host);const w=host.querySelector('.gy');if(w)w.addEventListener('click',e=>{if(t.id!=='rapid'&&e.target.closest('.gy-next'))setTimeout(()=>top(w.querySelector('.gy-body')||w),40);});return r;};MODES.push(t);CON[t.id]=t;N2_PMAP[t.id]=t.at||['practise','read'];}
+  function page(t){t.gy=true;const b0=t.build;t.build=host=>{const r=b0(host);const w=host.querySelector('.gy');if(w)w.addEventListener('click',e=>{if(!['rapid','shift'].includes(t.id)&&e.target.closest('.gy-next'))setTimeout(()=>top(w.querySelector('.gy-body')||w),40);});return r;};MODES.push(t);CON[t.id]=t;N2_PMAP[t.id]=t.at||['practise','read'];}
   return {st,ui,bump,index,reals,pickReal,choose,make,tell,leadsOf,why,apart,pairOf,measured,source,log,ecg,strip,drawnAt,optHtml,paint,secs,look,top,page,missed,HELD};
 })();
 
@@ -19729,7 +19732,7 @@ const GY_CASE=[{"id":"s01","pat":"inf","also":["subtleinf","infpost"],"age":46,"
   function build(host){const w=md_wrap(host,'gy gy-shift');let R=null,tick=0;
     const stop=()=>{clearInterval(tick);tick=0;};
     function intro(){stop();const s=GY.st().sh,done=Object.keys(s).filter(k=>GY_CASE.some(c=>c.id===k)).length;
-      w.innerHTML='<div class="card"><p class="eyebrow">Shift</p><h3 class="md-h">You are the only doctor</h3><p>A small ER with a monitor, a defibrillator that can pace, bedside bloods and no cath lab. The PCI centre is 40 minutes away. The nurse hands you ECGs; you decide who is first, what it is and what happens next. The clock runs while you think.</p>'+(done?'<p class="note">You have seen '+done+' of the '+GY_CASE.length+' patients. New ones come first, then those that went badly.</p>':'')+'<div class="btnrow"><button type="button" class="btn" data-n="5">Short shift, 5 patients</button><button type="button" class="btn ghost" data-n="12">Full shift, 12</button><button type="button" class="btn ghost" data-n="0">No end</button></div><p class="note">Teaching cases. For a real patient, use your own protocol.</p></div>';
+      w.innerHTML='<div class="card"><h3 class="md-h">You are the only doctor</h3><p>A small ER with a monitor, a defibrillator that can pace, bedside bloods and no cath lab. The PCI centre is 40 minutes away. The nurse hands you ECGs; you decide who is first, what it is and what happens next. The clock runs while you think.</p>'+(done?'<p class="note">You have seen '+done+' of the '+GY_CASE.length+' patients. New ones come first, then those that went badly.</p>':'')+'<div class="btnrow"><button type="button" class="btn" data-n="5">Short shift, 5 patients</button><button type="button" class="btn ghost" data-n="12">Full shift, 12</button><button type="button" class="btn ghost" data-n="0">No end</button></div><p class="note">Teaching cases. For a real patient, use your own protocol.</p></div>';
       w.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>start(+b.dataset.n));}
     /* unseen first, then harmed or late, then the rest; an act-now patient about six times in ten */
     function deck(n){const s=GY.st().sh,sc=c=>{const e=s[c.id];return (e?(e.g===2?3:1):0)+Math.random()*.9;};const by=GY_CASE.slice().sort((a,b)=>sc(a)-sc(b));const one=by.filter(c=>c.prio===1),rest=by.filter(c=>c.prio>1),out=[];n=n||GY_CASE.length;
@@ -19752,7 +19755,7 @@ const GY_CASE=[{"id":"s01","pat":"inf","also":["subtleinf","infpost"],"age":46,"
       const cand=(GY.index()[c.pat]||[]).filter(o=>o.hr&&Math.abs(o.hr-c.vit.hr)<=12);const o=cand.length&&Math.random()<.7?cand[Math.floor(Math.random()*cand.length)]:null;p.o=null;
       w.innerHTML=top()+(p.over?'<div class="md-fb no gy-fb"><p><b>'+esc(p.over.c.cc)+'</b> should have gone first. '+esc(p.over.c.triage)+'</p></div>':'')+'<div class="md-2col"><div class="card md-ecg"><p class="eyebrow">'+esc(who(c))+'</p><h3 class="md-h">'+esc(c.cc)+'</h3><p>'+esc(c.triage)+' '+esc(c.story)+'</p><div data-vit>'+vit(p.vit)+'</div></div><div class="card md-side gy-side"></div></div>';wire();
       const E=GY.ecg(w.querySelector('.md-ecg'),'Patient ECG'),side=w.querySelector('.gy-side');p.E=E;E.set(p.D);
-      const go2=()=>{p.t0=performance.now();readQ(p,side);run(p);};
+      const go2=()=>{p.t0=performance.now();readQ(p,side);run(p);};GY.top(w);
       if(o)decodeReal(o).then(D=>{if(!w.isConnected||p.res.length)return;p.o=o;p.D=D;E.set(D);}).catch(()=>{}).then(go2);else go2();}
     function readQ(p,side){const c=p.c,al=(c.also||[]).concat(p.o?(p.o.al||[]).concat(p.o.pats):[]).filter(x=>x!==c.pat);const opts=qzOpts(c.pat,{n:4,exclude:al,D:p.o?null:p.D});
       side.innerHTML='<p class="eyebrow">Read it <span class="gy-min mono" data-min></span></p><h3 class="md-h">What does the ECG show?</h3>'+GY.optHtml(opts);
@@ -19770,7 +19773,7 @@ const GY_CASE=[{"id":"s01","pat":"inf","also":["subtleinf","infpost"],"age":46,"
     function finish(p,side){stop();const c=p.c;const late=c.tcrit!=null&&p.used>c.tcrit;let out=p.end||(p.bad?'harm':late||p.zero>=2?'late':'good');if(out==='good'&&(p.bad||late))out=p.bad?'harm':'late';p.out=out;R.seen++;R.log.push(p);
       const e=GY.st().sh,x=e[c.id]&&typeof e[c.id]==='object'?e[c.id]:(e[c.id]={n:0,c:0});x.n++;if(out==='good')x.c++;x.g=out==='good'?2:out==='late'?1:0;x.t=Date.now();save();
       side.innerHTML='<div class="md-fb gy-fb '+(out==='good'?'ok':'no')+'"><p><b>'+({good:'It went well.',late:'Too slow.',harm:'It went badly.'})[out]+'</b> '+esc(c.end[out]||c.end.good)+'</p><p class="note mono">'+Math.round(p.used)+' minutes with you'+(p.read?', ECG read right':', ECG misread')+'</p></div><p><b>Take with you:</b> '+esc(c.point)+'</p><p><b>The trap:</b> '+esc(c.trap)+'</p><details class="gy-split"><summary>Sources</summary><ul class="bul">'+c.src.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul><p class="note">The minutes and the course of the patient are made up for teaching.</p></details><div class="btnrow"><button type="button" class="btn gy-next">'+((R.wait.length||R.deck.length)&&!(R.n&&R.seen>=R.n)?'Next patient':'End of shift')+'</button><button type="button" class="btn ghost" data-les>Lesson</button></div>';
-      side.querySelector('.gy-next').onclick=()=>{if(R.n&&R.seen>=R.n){sum();return;}R.t+=2;fill();board();window.scrollTo({top:Math.max(0,w.offsetTop-80)});};side.querySelector('[data-les]').onclick=()=>go('lesson',c.pat);GY.look(side.firstElementChild);}
+      side.querySelector('.gy-next').onclick=()=>{if(R.n&&R.seen>=R.n){sum();return;}R.t+=2;fill();board();GY.top(w);};side.querySelector('[data-les]').onclick=()=>go('lesson',c.pat);GY.look(side.firstElementChild);}
     function sum(){stop();const L=R?R.log:[];if(!L.length){intro();return;}const g=L.filter(p=>p.out==='good').length,rd=L.filter(p=>p.read).length;const bad=[...new Set(L.filter(p=>!p.read||p.out!=='good').map(p=>p.c.pat))];
       w.innerHTML='<div class="card"><p class="eyebrow">Shift over, '+fmt(R.t)+'</p><h3 class="md-h">'+g+' of '+L.length+' went well</h3><p>'+rd+' of '+L.length+' ECGs read right.'+(R.first[1]?' You picked the right patient first '+R.first[0]+' of '+R.first[1]+' times.':'')+'</p><div class="md-miss">'+L.map(p=>'<div class="md-mrow"><div><b>'+esc(p.c.cc)+'</b><p>'+esc(md_qn(p.c.pat)+'. '+({good:'Went well',late:'Too slow',harm:'Went badly'})[p.out]+', '+Math.round(p.used)+' min.')+'</p></div></div>').join('')+'</div><div class="btnrow"><button type="button" class="btn" data-again>Another shift</button>'+(bad.length?'<button type="button" class="btn ghost" data-rf>Train what I missed</button>':'')+'</div></div>';
       w.querySelector('[data-again]').onclick=intro;const r=w.querySelector('[data-rf]');if(r)r.onclick=()=>{GY.ui().rf='miss';save();go('concept','rapid');};R=null;}
