@@ -65,7 +65,9 @@ const SY_PARTS=(function(){
     links:R_('fields',{yz:{sent:'map'}},'lane 5: {yz:{sent,last,auto,week},cp,ho}'),
     dsTest:R_('newest','core','lane 3 test hook (only under navigator.webdriver)'),
     /* lane 6: S.fmt (format ladder per pattern) and S.fade (hint level per drill): per key, newest edit wins */
-    fmt:R_('fields','map'),fade:R_('fields','map')};
+    fmt:R_('fields','map'),fade:R_('fields','map'),
+    /* training pages (23/12/2026): counters n and c everywhere, so two devices add up */
+    gym:R_('fields',{d:'map',mk:'map',sh:'map',fam:'map'})};
   const shardOf=k=>MERGE_RULES[k]?MERGE_RULES[k].shard:'whole';
   const unregistered=s=>Object.keys(s||{}).filter(k=>!Object.prototype.hasOwnProperty.call(MERGE_RULES,k));
 

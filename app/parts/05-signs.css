@@ -1,0 +1,4 @@
+.sg{--art-1:color-mix(in srgb,currentColor 88%,var(--surface));--art-2:color-mix(in srgb,currentColor 60%,var(--surface));--art-3:color-mix(in srgb,currentColor 42%,var(--surface));--art-4:color-mix(in srgb,currentColor 24%,var(--surface));display:inline-block;vertical-align:-.22em;flex:none;max-width:none}
+.sg+span{margin-left:6px}
+.ti .sg,.ki .sg{vertical-align:middle}
+button .sg,a .sg{pointer-events:none}

@@ -1,0 +1,6 @@
+.gtop span{display:none}
+header.top .icb.gtop.word{width:auto;padding:0 12px;border-radius:999px;font:600 13px/1 var(--f-body);white-space:nowrap}
+.gtop.word span{display:inline}
+.gtop.word svg{display:none}
+.gtop.need{background:var(--accent-fill);color:#fff;border-color:var(--accent-fill)}
+@media print{.gtop{display:none}}

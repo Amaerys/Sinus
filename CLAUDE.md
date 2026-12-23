@@ -11,6 +11,7 @@ Sinus is the owner's ECG trainer: lessons, quizzes, ER cases, a reading room wit
 - `app/parts/*.css`, `*.js`: newer modules. `build.py` puts them into the page in name order, so the number at the front decides who comes later and wins. Each file starts by saying what it does.
   - `50-devstore.js` second copy of the progress. `60-cloud.js` Drive sync. `70-links.js` Citrus, Yuzu, hand-off, deep links.
   - `80-learn-*.js`, `86-engine.js` learning rules. `85-gaps.js` clinical pages. `99-cases.js`, `99-lesson.js` cases and lessons. `90-cloop*.js` the Friday review.
+  - `99-gym-*.js` the training pages (rapid fire, look-alikes, mark it, shift, then and now) and their numbers; read `app/docs/training.md` before you touch them or the library. `05-signs.js` the drawn signs that stand where emojis were: `sgn('book')`.
   - `40-home.js`, `98-nav.js` Today and the tabs. `95-sw.js` the update banner. `97-offline.js` saving all real ECGs. `97-trace.js` a photo into a waveform.
 - `app/sw.template.js`: the service worker. `app/static/`: headers, manifest, icons, 404 page.
 - Scoring, review dates, lesson order, mastery: `86-engine.js`, `80-learn-a-core.js`, and `srsUpdate`, `d3_safety`, `d3_plan` in `sinus.html`.
@@ -30,7 +31,7 @@ Release: raise `APPVER` in `sinus.html` (a date, shown in Settings > Diagnostics
 Go back: Cloudflare > Worker `sinus` > Deployments > Rollback, or `git revert` and push.
 
 ## 4. Data
-- localStorage `sinus-ecg-v1`: all progress, the object `S`. `stats` and `srs` per pattern, `studied`, `mx.log` (every answer), `mast` (mastery), `rm` (reading room), `cases`, `mb` (mistakes), `links`, `cloop`, `ui`. `migrate()` and `stFix()` repair it at each start. A colleague's profile is the same key with `:<name>` added.
+- localStorage `sinus-ecg-v1`: all progress, the object `S`. `stats` and `srs` per pattern, `studied`, `mx.log` (every answer), `mast` (mastery), `rm` (reading room), `cases`, `mb` (mistakes), `links`, `cloop`, `gym` (training counters), `ui`. `migrate()` and `stFix()` repair it at each start. A colleague's profile is the same key with `:<name>` added.
 - IndexedDB `sinus-devstore`: a mirror of that state in two slots, used by itself when localStorage is lost or damaged. `sinus-photos`: the owner's ECG photos, only on the device, never synced. `sinus-casebook`: the owner's PDF.
 - Device keys: `sinus_dev`, `sinus_sync` (sign-in), `sinus_sync_base` (last agreed state, for merging), `sinus_presync` (Undo of a sync), `sinus_hub`, `sinus_bk`, `sinus_errlog`, `sinus_libdl`. Damaged text is kept under `sinus-ecg-v1.corrupt`.
 - Caches: `sinus-shell-<VER>` (the app), `sinus-real-v1` (ECGs, kept from version to version).
@@ -41,9 +42,10 @@ Go back: Cloudflare > Worker `sinus` > Deployments > Rollback, or `git revert` a
 ## 5. What must never change
 - The keys, database and file names above, the Drive tags, the pattern ids and the fields of `status.json`.
 - Every top-level key in `S` needs a line in `MERGE_RULES` (`60-cloud.js`); `suite-cloud-merge.mjs` fails without it.
-- The Google client id (`SY_GCLIENT`, shared by the family). Sinus uses Google's window, so the client needs `https://sinus.citrusgrove.dev` as a JavaScript origin, and `https://sinus.citrusgrove.dev/` as a redirect address for the hidden renewal (`parts/99-quiet.js`).
+- The Google client id (`SY_GCLIENT`, shared by the family). The page goes to Google and comes back, so the client needs `https://sinus.citrusgrove.dev/` as a redirect address (`parts/99-quiet.js`).
 - Clinical statements, doses, scoring, review dates and merge rules: only with the owner's word, and clinical ones with a source.
-- Every real ECG keeps its source and licence.
+- Every real ECG keeps its source and licence. Only a record with `mn` is ever scored.
+- No emoji on any screen: words or a drawing from `05-signs.js`. (`status.json` keeps its emoji icons: Citrus reads them.)
 - No points, levels or streaks (the owner's decision). `streak` stays in the hub file as null.
 - ECG photos never leave the device. This repo is public: no personal data, no patient data.
 
@@ -58,7 +60,7 @@ Go back: Cloudflare > Worker `sinus` > Deployments > Rollback, or `git revert` a
 
 ## 7. If X breaks, look at Y
 - **Will not sync:** the "Your data" card at the top of Settings, then `60-cloud.js`. A pull that would remove much asks first and saves a copy in Drive `backups/`.
-- **Asks for Google again:** `gSignIn` in `sinus.html`; the token lives an hour. `parts/99-quiet.js` fetches the next one in a hidden frame (the same code in every app of the family; the one-line script at the top of `sinus.html` hands Google's answer over), so a tap is only needed when Google says no. `node tests/quiet.mjs` after a build. "Needs a tap" after an old sign-in means a missing permission (`gFull`).
+- **Asks for Google again:** `parts/99-quiet.js`. Part one is the sign-in module shared by the whole app family (change it everywhere or nowhere); it gets each new hourly key from a small service in the Yuzu repo (`worker/suite.ts`), and works for an hour at a time without it. The button at the top (`#gTop`) signs in or syncs; someone using Sinus alone does not see it.
 - **Old version showing:** the update banner waits, also while a quiz or timed run is on (`95-sw.js`). If it never comes, compare `site/sw.js` with the files (trap above).
 - **White screen or "That screen hit a problem":** `sinus_errlog` and Settings > Diagnostics, then `go()` in `sinus.html`.
 - **Lost progress:** `50-devstore.js` restores by itself at start. Else `sinus-ecg-v1.corrupt`, Settings > Undo of the last sync (ten minutes), Drive `backups/` (daily per device).
