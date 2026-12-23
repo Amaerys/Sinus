@@ -3225,7 +3225,7 @@ html.paper .toast{border:1.5px solid var(--ink-line)}
 .gy-opts .opt{min-height:52px;line-height:1.25}
 .gy-ov{position:absolute;inset:0;pointer-events:none}
 .gy-ov i{position:absolute;box-sizing:border-box;border:2.5px solid #e8620c;border-radius:4px;background:rgba(232,98,12,.08)}
-.gy-fb{position:relative;overflow:hidden}
+.gy-fb{position:relative}
 .gy-fb p{margin:0 0 6px}
 .gy-t{color:var(--muted);font-size:13px}
 .gy-src{font-size:12px}
@@ -3318,6 +3318,13 @@ html.paper .toast{border:1.5px solid var(--ink-line)}
 .gy-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-14px;padding-right:14px}
 .gy-bar .tool{flex:none}
 }
+.gy-count:empty{display:none}
+.gy-t{white-space:nowrap}
+.gy-grip{color:var(--accent-ink);border-color:currentColor}
+.gy-grip::after{border-color:currentColor}
+@media (max-width:599px){.gy-mark .btnrow:has([data-chk]:disabled):has(+.gy-res.md-fb){display:none}}
+/* Next stays in reach above the bottom bar, however long the explanation is */
+@media (max-width:899px){.gy-fb>.btnrow,.gy-fb .gy-split~.btnrow{position:sticky;bottom:calc(var(--d19-bn,0px) + env(safe-area-inset-bottom,0px) + 8px);z-index:6;background:var(--surface);padding:8px;margin:8px -8px 0;border-radius:var(--r);box-shadow:0 -2px 12px rgba(0,0,0,.12)}}
 
 /* ===== parts/99-lesson.css ===== */
 /* ================= LESSON STUDIO (15/12/2026) ================= */
@@ -19514,7 +19521,7 @@ const GY=(function(){
       vib(ok?12:[30,40,30]);chime(ok);GY.paint(side,it.id,x);E.open();E.mark(GY.leadsOf(it.id,it.o));
       const L=GY.leadsOf(it.id,it.o).map(l=>l==='R'?'the rhythm strip':l).join(', ');const f=document.createElement('div');f.className='md-fb gy-fb '+(ok?'ok':'no');
       f.innerHTML='<p><b>'+(ok?'Right: ':'This is ')+esc(md_qn(it.id))+'</b> '+md_dchip(it.id)+' <span class="mono gy-t">'+GY.secs(ms)+'</span></p><p>'+esc(GY.why(it.id,it.o))+'</p>'+(L?'<p class="note">Look at '+esc(L)+'.</p>':'')+
-        (ok?'':'<div class="gy-apart"><b>Not '+esc(md_qn(x))+'</b><ul class="bul">'+GY.apart(it.id,x).slice(0,3).map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></div>')+
+        (ok?'':'<div class="gy-apart"><b>Not '+esc(md_qn(x))+'</b><ul class="bul">'+GY.apart(it.id,x).filter(s=>!s.includes(GY.why(it.id,it.o))).slice(0,3).map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul></div>')+
         '<p class="note gy-src">'+esc((GY.measured(it.o)+' '+GY.source(it.o)).trim())+'</p><div class="btnrow"><button type="button" class="btn gy-next">Next</button><button type="button" class="btn ghost" data-cmp>'+(ok?'Compare with a look-alike':'See the two side by side')+'</button><button type="button" class="btn ghost" data-les>Lesson</button></div><i class="gy-auto" hidden></i>';
       side.appendChild(f);f.querySelector('.gy-next').onclick=e=>{e.stopPropagation();show();};f.querySelector('[data-cmp]').onclick=()=>{stop();const b=ok?GY.tell(it.id).n:x;try{openCompare(it.D,'This ECG',PAT[b]?b:'nsr');}catch(e){}};f.querySelector('[data-les]').onclick=()=>go('lesson',it.id);
       bar();GY.look(f);
@@ -19672,7 +19679,7 @@ const GY=(function(){
     /* two handles for an interval, one for the J point */
     async function ivTask(k,my){const R=await realTask(k);if(my!==tok||!w.isConnected)return;if(!R)return pTask('p',my,true);
       const tr=R.m.truth,one=k==='j';let bs=one?tr.j.filter(t=>t>900&&t<9000):tr.beats.filter(b=>b[0]>700&&b[1]<9200);if(!bs.length)bs=one?tr.j:tr.beats;const b=bs[Math.floor(Math.random()*bs.length)],mid=one?b:b[0];
-      const cw=Math.max(300,(w.clientWidth||360)-48),dur=k==='qt'?1500:1200,t0=Math.max(0,Math.min(9990-dur,mid-(k==='qt'?300:450))),ppm=Math.min(14,cw/(dur*.025)),H=Math.min(34,260/ppm+8);
+      const cw=Math.max(300,(w.clientWidth||360)-48),dur=k==='qt'?1500:1200,t0=Math.max(0,Math.min(9990-dur,mid-(k==='qt'?300:450))),ppm=Math.min(14,cw/(dur*.025)),H=Math.min(32,(innerWidth<600?215:260)/ppm+4);
       const q={pr:['Put the two lines on the start and the end of the PR interval','From the start of the P wave to the start of the QRS.'],qrs:['Put the two lines on the start and the end of the QRS','From the first movement off the baseline to the J point.'],qt:['Put the two lines on the start and the end of the QT','From the start of the QRS to the end of the T wave.'],j:['Put the line on the J point','Where the QRS ends and the ST segment starts.']}[k];
       body.innerHTML='<div class="card"><p class="eyebrow">'+esc(T[k])+'</p><h3 class="md-h">'+q[0]+'</h3><p class="note">Drag the round grips under the strip, or use the arrow keys.</p><div class="gy-host"></div><div class="btnrow"><button type="button" class="btn" data-chk>Check</button></div><div class="gy-res"></div></div>';
       const S0=strip(body.querySelector('.gy-host'),R.D,R.L,t0,dur,ppm,H,null);S0.inn.classList.add('iv');const pos=one?[t0+dur*.18]:[t0+dur*.12,t0+dur*.88];phase='ask';
