@@ -16,6 +16,7 @@ Sinus is the owner's ECG trainer: lessons, quizzes, ER cases, a reading room wit
 - `app/sw.template.js`: the service worker. `app/static/`: headers, manifest, icons, 404 page.
 - Scoring, review dates, lesson order, mastery: `86-engine.js`, `80-learn-a-core.js`, and `srsUpdate`, `d3_safety`, `d3_plan` in `sinus.html`.
 - `app/docs/sinus-loop.md`: the steps of the Friday review.
+- `app/parts/99-zfix.js` (24/12/2026, shared by all the apps, put in by a script, never edited here): "Needs a fix or an idea", the last thing in Settings and a row in the hold menus. It keeps a line (and a picture) here and sends it to the owner's own Drive, tag `citrusFeedback`; Claude reads it only when the owner asks. The apps never call Claude. Its key is `sinus.feedback`.
 
 ## 3. Run it, test it, release it
 ```

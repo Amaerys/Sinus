@@ -8185,7 +8185,7 @@ function openSettings(){const u=uiS();const kb=storeKB();const errs=(S.errs||[])
   $('rstBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase everything (copy a backup first)';return;}save.blocked=true;try{Object.keys(localStorage).filter(k=>/^(sinus|kit_)/i.test(k)||k===KEY).forEach(k=>localStorage.removeItem(k));}catch(x){}try{indexedDB.deleteDatabase&&['sinus','sinus-casebook','sinusCB','sinus-photos'].forEach(n=>indexedDB.deleteDatabase(n));}catch(x){}location.reload();});}
 function redrawAll(){try{[lv,qv,mv,labv].forEach(v=>v&&v.redraw());}catch(e){}}
 /* ---- stability ---- */
-const APPVER='2026.12.33';
+const APPVER='2026.12.34';
 function migrate(){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!obj(S))S={};S.v=S.v||1;['stats','studied','srs'].forEach(k=>{if(!obj(S[k]))S[k]={};Object.keys(S[k]).forEach(id=>{const e=S[k][id];if(k==='studied'?e==null:!obj(e))delete S[k][id];});});Object.keys(S.stats).forEach(id=>{const e=S.stats[id];e.n=+e.n||0;e.c=+e.c||0;});Object.keys(S.srs).forEach(id=>{const e=S.srs[id];e.due=+e.due||0;});if(!obj(S.meas))S.meas={n:0,c:0};['xp','best','streak'].forEach(k=>{S[k]=Math.max(0,Math.round(+S[k]||0));});['mx','exams','cal','glue','round','tools','labs','play','est','teach','why','badges','ui'].forEach(k=>{if(k in S&&!obj(S[k]))delete S[k];});if(S.days&&!Array.isArray(S.days))S.days=[];if(S.v<2){S.v=2;}stFix(S);}
 /* stFix(o): type-check the deeper parts of a state object, repair in place, return the list of problems found (WP04).
    migrate() repairs silently; the backup restore (#bkGo) refuses a backup that has any problem. */
@@ -8296,7 +8296,8 @@ function patMenu(id){const p=PAT[id];if(!p)return;const s=S.stats[id];const real
     {label:'Drill it against its look-alikes',hint:'Quiz on this pattern and the mimics it is confused with',icon:'target',run:()=>{Q.only=id;Q.cur=null;Q.exam=null;go('quiz');}},
     {label:'Read real examples',hint:'Reading room filtered to this pattern',icon:'heartorgan',disabled:reals===0,run:()=>{RM.filt='p:'+id;RM.o=null;go('room');}},
     S.studied[id]?{label:'Mark as not studied',icon:'repeat',run:()=>{const was=S.studied[id];delete S.studied[id];save();rerenderHome();snack('Marked not studied',()=>{S.studied[id]=was;save();rerenderHome();});}}
-                 :{label:'Mark as studied',icon:'done',run:()=>{S.studied[id]=1;save();rerenderHome();snack('Marked studied',()=>{delete S.studied[id];save();rerenderHome();});}}]);}
+                 :{label:'Mark as studied',icon:'done',run:()=>{S.studied[id]=1;save();rerenderHome();snack('Marked studied',()=>{delete S.studied[id];save();rerenderHome();});}},
+    ...fixRows({kind:'pattern',id,title:p.name})]);}
 function rerenderHome(){try{if(!$('v-learn').hidden){foldMods();renderToday();}}catch(e){}}
 function streakMenu(){const fz=frz();const today=dkey();const on=fz.nights.includes(today);
   kitSheet('Night shift','Coming off a night shift? Mark today and Sinus suggests a short 6-ECG session instead of the full plan.',[
@@ -8305,7 +8306,8 @@ function streakMenu(){const fz=frz();const today=dkey();const on=fz.nights.inclu
 function ecgMenu(o){if(!o)return;kitSheet('This ECG',(RSRC[o.ds]||{}).short?(RSRC[o.ds].short+' · record '+o.rec):'',[
     {label:'Open in Machine read',hint:'See how the computer reads it',icon:'gear',run:()=>{window.__MR_SRC='room';go('concept','machine');}},
     {label:'Full view (landscape)',icon:'search',run:()=>{decodeReal(o).then(D=>fullView(D,o.info||'Real ECG'));}},
-    {label:'Report a doubtful label',hint:'Kept on this device; shows in Settings so it can be sent to Claude',icon:'question',run:()=>{S.flagged=S.flagged||[];if(!S.flagged.includes(o.id))S.flagged.push(o.id);save();snack('Label flagged',()=>{S.flagged=S.flagged.filter(x=>x!==o.id);save();});}}]);}
+    {label:'Report a doubtful label',hint:'Kept on this device; shows in Settings',icon:'question',run:()=>{S.flagged=S.flagged||[];if(!S.flagged.includes(o.id))S.flagged.push(o.id);save();snack('Label flagged',()=>{S.flagged=S.flagged.filter(x=>x!==o.id);save();});}},
+    ...fixRows({kind:'ecg',id:o.id,title:((RSRC[o.ds]||{}).short||o.ds||'')+' record '+o.rec})]);}
 function kitHoldAction(t){
   if(t.closest('.kit-sheet,.fullv .fv-bar'))return null;
   const lc=t.closest('.lchip[data-lesson],.lchip[data-lesson-x],.lchip[data-lesson-open]');if(lc){const id=lc.dataset.lesson||lc.dataset.lessonX||lc.dataset.lessonOpen;if(PAT[id])return ()=>patMenu(id);}
