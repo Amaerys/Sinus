@@ -8185,7 +8185,7 @@ function openSettings(){const u=uiS();const kb=storeKB();const errs=(S.errs||[])
   $('rstBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase everything (copy a backup first)';return;}save.blocked=true;try{Object.keys(localStorage).filter(k=>/^(sinus|kit_)/i.test(k)||k===KEY).forEach(k=>localStorage.removeItem(k));}catch(x){}try{indexedDB.deleteDatabase&&['sinus','sinus-casebook','sinusCB','sinus-photos'].forEach(n=>indexedDB.deleteDatabase(n));}catch(x){}location.reload();});}
 function redrawAll(){try{[lv,qv,mv,labv].forEach(v=>v&&v.redraw());}catch(e){}}
 /* ---- stability ---- */
-const APPVER='2026.12.34';
+const APPVER='2026.12.35';
 function migrate(){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!obj(S))S={};S.v=S.v||1;['stats','studied','srs'].forEach(k=>{if(!obj(S[k]))S[k]={};Object.keys(S[k]).forEach(id=>{const e=S[k][id];if(k==='studied'?e==null:!obj(e))delete S[k][id];});});Object.keys(S.stats).forEach(id=>{const e=S.stats[id];e.n=+e.n||0;e.c=+e.c||0;});Object.keys(S.srs).forEach(id=>{const e=S.srs[id];e.due=+e.due||0;});if(!obj(S.meas))S.meas={n:0,c:0};['xp','best','streak'].forEach(k=>{S[k]=Math.max(0,Math.round(+S[k]||0));});['mx','exams','cal','glue','round','tools','labs','play','est','teach','why','badges','ui'].forEach(k=>{if(k in S&&!obj(S[k]))delete S[k];});if(S.days&&!Array.isArray(S.days))S.days=[];if(S.v<2){S.v=2;}stFix(S);}
 /* stFix(o): type-check the deeper parts of a state object, repair in place, return the list of problems found (WP04).
    migrate() repairs silently; the backup restore (#bkGo) refuses a backup that has any problem. */
@@ -15534,8 +15534,6 @@ const _syHtml=syHtml;syHtml=function(){const h=_syHtml();const c=syCfg();if(!c||
   return h+'<div class="sy-hub"><b>Citrus Maxima</b><span class="note">'+esc(s.msg||'Sinus shares a one-line status (what is due and the minutes needed) with your scheduler through status.json in your Sinus folder in Drive (Citrus › Learning › Medicine › ECG - Sinus once Citrus Maxima organises Drive; until then My Apps / hub / sinus). It reads Citrus’s plan.json for your shifts; cards go to Yuzu and cases to the reasoning app only as described below.')+'</span>'+own+'<div class="btnrow"><button class="tool sm" id="hubNow">Share now</button></div></div>';};
 const _syWire=syWire;syWire=function(sec){_syWire(sec);const b=sec.querySelector('#hubNow');if(b)b.onclick=async()=>{if(!gTok()){try{await gSignIn(true);}catch(e){toast(e.message);return;}}hubSet({fp:''});hubWrite(true);toast('Sharing with Citrus…');};};
 window.SINUS_HUB={status:hubStatus,write:()=>hubWrite(true)};
-/* lane 7 (weekly Claude loop, parts/90-cloop.js): the Drive helpers of this block, which code outside it cannot reach by name */
-window.SINUS_LOOPDRIVE={fetch:hubFetch,tree:hubTree,find:hubFind,mk:hubMk,nameQ:hubNameQ,files:HUB_FILES,token:()=>gTok(),signIn:()=>gSignIn(true),cfg:()=>syGet(SYK),scope:GSCOPE,fmt:syFmt};
 /* lane 5 (26/11/2026): the Drive helpers for parts/70-links.js (folders by tag, plan.json, Yuzu inbox, hand-off), the
    contract-v2 fields of status.json and a Settings section of its own. The code lives in the part; this only lends it the tools. */
 {const _hs=hubStatus;hubStatus=function(){const st=_hs();try{if(window.SINUS_LINKS&&SINUS_LINKS.statusV2)SINUS_LINKS.statusV2(st);}catch(e){}return st;};

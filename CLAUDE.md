@@ -10,12 +10,11 @@ Sinus is the owner's ECG trainer: lessons, quizzes, ER cases, a reading room wit
 - `app/sinus.html`: the whole app in one file, one main function. Sections are marked `/* ===== name ===== */`. Patterns, lessons, concept pages, quiz, state, `migrate()`, sync, the Citrus hub, boot.
 - `app/parts/*.css`, `*.js`: newer modules. `build.py` puts them into the page in name order, so the number at the front decides who comes later and wins. Each file starts by saying what it does.
   - `50-devstore.js` second copy of the progress. `60-cloud.js` Drive sync. `70-links.js` Citrus, Yuzu, hand-off, deep links.
-  - `80-learn-*.js`, `86-engine.js` learning rules. `85-gaps.js` clinical pages. `99-cases.js`, `99-lesson.js` cases and lessons. `90-cloop*.js` the Friday review.
+  - `80-learn-*.js`, `86-engine.js` learning rules. `85-gaps.js` clinical pages. `99-cases.js`, `99-lesson.js` cases and lessons.
   - `99-gym-*.js` the training pages (rapid fire, look-alikes, mark it, shift, then and now) and their numbers; read `app/docs/training.md` before you touch them or the library. `05-signs.js` the drawn signs that stand where emojis were: `sgn('book')`.
   - `40-home.js`, `98-nav.js` Today and the tabs. `95-sw.js` the update banner. `97-offline.js` saving all real ECGs. `97-trace.js` a photo into a waveform.
 - `app/sw.template.js`: the service worker. `app/static/`: headers, manifest, icons, 404 page.
 - Scoring, review dates, lesson order, mastery: `86-engine.js`, `80-learn-a-core.js`, and `srsUpdate`, `d3_safety`, `d3_plan` in `sinus.html`.
-- `app/docs/sinus-loop.md`: the steps of the Friday review.
 - `app/parts/99-zfix.js` (24/12/2026, shared by all the apps, put in by a script, never edited here): "Needs a fix or an idea", the last thing in Settings and a row in the hold menus. It keeps a line (and a picture) here and sends it to the owner's own Drive, tag `citrusFeedback`; Claude reads it only when the owner asks. The apps never call Claude. Its key is `sinus.feedback`.
 
 ## 3. Run it, test it, release it
@@ -68,3 +67,5 @@ Go back: Cloudflare > Worker `sinus` > Deployments > Rollback, or `git revert` a
 - **Lost progress:** `50-devstore.js` restores by itself at start. Else `sinus-ecg-v1.corrupt`, Settings > Undo of the last sync (ten minutes), Drive `backups/` (daily per device).
 - **ECGs missing offline:** Settings > "Save all real ECGs for offline" (`97-offline.js`).
 - **Citrus shows nothing:** `hubWrite` in `sinus.html`; it writes after practice, at most every five minutes, and only when signed in.
+
+2026.12.35: the weekly Claude review is gone (the user, 24/12/2026). `S.cloop` with its saved reviews stays in the data and in the merge (60-cloud.js); nothing shows it.

@@ -63,8 +63,6 @@ if(CON.report){const T=CON.report,_b=T.build,was={name:T.name,intro:T.intro};
   Object.defineProperties(T,{name:{get:()=>solo()?'ECG report builder':was.name,set:v=>{was.name=v;},enumerable:true,configurable:true},
     intro:{get:()=>solo()?'Turn your systematic read into one clean line for your notes.':was.intro,set:v=>{was.intro=v;},enumerable:true,configurable:true}});
   T.build=function(host){const r=_b.apply(this,arguments);if(solo()){const b=host.querySelector('#rp-copy');if(b){b.textContent='Copy for my notes';const p=b.parentNode.nextElementSibling;if(p&&p.classList.contains('note'))p.textContent='Paste it into the ECG result in your hospital system. QTc uses Bazett.';}}return r;};}
-/* the weekly Claude review travels through the owner's Drive: no pill for a solo user */
-{const _p=n2_pills;n2_pills=function(tab){const L=_p.apply(this,arguments);return tab==='me'&&solo()?L.filter(p=>p[0]!=='concept-weekreport'):L;};}
 
 /* Settings: backup as a file first, sync folded away */
 function soloSettings(){const sb=$('sheetBody');if(!sb||!sb.querySelector('#rstBtn')||!solo())return;

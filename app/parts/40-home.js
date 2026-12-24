@@ -80,9 +80,6 @@ function h2_baseNeeds(){const out=[];const nA=h2_answers();
   if(due)out.push({score:due>=15?3:2.2,kind:'due',title:h2_pl(due,'review')+' due',sub:'Patterns you have seen, back on schedule before they fade.',action:{label:'Review',run:()=>h2_scope('due')}});
   if(nA>=40&&CON.mock){const age=h2_lastMockAge();if(age==null||age>=14)out.push({score:age==null?1.6:1.8,kind:'mock',title:age==null?'No mock exam yet':'Last mock exam '+age+' days ago',sub:'Adaptive and can’t-miss weighted. It shows how you read under exam conditions.',action:{label:'Take it',run:()=>go('concept','mock')}});}
   try{const F=(Array.isArray(S.flags)?S.flags:[]).filter(f=>f&&f.rec);const seen=h2_n(h2_S().flagSeen);if(F.length>seen)out.push({score:1.2,kind:'flag',title:h2_pl(F.length-seen,'flagged ECG label')+' to send',sub:'Export the list from the Plan so the label can be corrected for everyone.',action:{label:'See',run:()=>{h2_S().flagSeen=F.length;save();go('plan');}}});}catch(e){}
-  /* Claude's weekly review (lane 7), when it is in this build */
-  try{if(typeof CLOOP!=='undefined'&&CLOOP){const w=typeof CLOOP.waiting==='function'?CLOOP.waiting():typeof CLOOP.pending==='function'?CLOOP.pending():CLOOP.waiting!=null?CLOOP.waiting:CLOOP.pending;
-    const k=Array.isArray(w)?w.length:h2_n(w===true?1:w);if(k>0)out.push({score:2.5,kind:'claude',title:k===1?'A Claude review is waiting':k+' Claude reviews waiting',sub:'Suggestions are shown first; nothing changes until you confirm.',action:{label:'Open',run:()=>{try{if(typeof CLOOP.open==='function')CLOOP.open();else if(CON.claudeloop)go('concept','claudeloop');}catch(e){}}}});}}catch(e){}
   return out;}
 function h2_needs(){const out=h2_baseNeeds();h2_needFns.forEach(f=>{try{const r=f();(Array.isArray(r)?r:[r]).forEach(x=>{if(x&&x.title)out.push(x);});}catch(e){}});
   out.forEach(x=>{x.score=h2_n(x.score);if(typeof x.action==='function')x.action={label:'Open',run:x.action};});
