@@ -8185,7 +8185,7 @@ function openSettings(){const u=uiS();const kb=storeKB();const errs=(S.errs||[])
   $('rstBtn').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase everything (copy a backup first)';return;}save.blocked=true;try{Object.keys(localStorage).filter(k=>/^(sinus|kit_)/i.test(k)||k===KEY).forEach(k=>localStorage.removeItem(k));}catch(x){}try{indexedDB.deleteDatabase&&['sinus','sinus-casebook','sinusCB','sinus-photos'].forEach(n=>indexedDB.deleteDatabase(n));}catch(x){}location.reload();});}
 function redrawAll(){try{[lv,qv,mv,labv].forEach(v=>v&&v.redraw());}catch(e){}}
 /* ---- stability ---- */
-const APPVER='2026.12.31';
+const APPVER='2026.12.32';
 function migrate(){const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!obj(S))S={};S.v=S.v||1;['stats','studied','srs'].forEach(k=>{if(!obj(S[k]))S[k]={};Object.keys(S[k]).forEach(id=>{const e=S[k][id];if(k==='studied'?e==null:!obj(e))delete S[k][id];});});Object.keys(S.stats).forEach(id=>{const e=S.stats[id];e.n=+e.n||0;e.c=+e.c||0;});Object.keys(S.srs).forEach(id=>{const e=S.srs[id];e.due=+e.due||0;});if(!obj(S.meas))S.meas={n:0,c:0};['xp','best','streak'].forEach(k=>{S[k]=Math.max(0,Math.round(+S[k]||0));});['mx','exams','cal','glue','round','tools','labs','play','est','teach','why','badges','ui'].forEach(k=>{if(k in S&&!obj(S[k]))delete S[k];});if(S.days&&!Array.isArray(S.days))S.days=[];if(S.v<2){S.v=2;}stFix(S);}
 /* stFix(o): type-check the deeper parts of a state object, repair in place, return the list of problems found (WP04).
    migrate() repairs silently; the backup restore (#bkGo) refuses a backup that has any problem. */
@@ -15233,6 +15233,11 @@ const SY_CORE=(function(){
   /* env.drive (parts/60-cloud.js, 26/11/2026): Drive as a small core + 16 part files; the merge below is unchanged */
   const pullAny=(env,cfg)=>cfg.kind==='drive'?(env.drive?env.drive.pull(env,cfg):drPull(env,cfg)):pull(env,cfg);
   const pushAny=(env,cfg,M,R,dev,clock,id)=>cfg.kind==='drive'?(env.drive?env.drive.push(env,cfg,M,R,dev,clock,id):drPush(env,cfg,M,R,dev,clock,id)):push(env,cfg,M,R,dev,clock,id);
+  /* An upload that did not finish: the base from before it, except for the part files of it that did land (parts/60-cloud.js).
+     Without this the next sync took this device's own half-sent answers for another device's and counted them twice (24/12/2026). */
+  function halfBase(env,B,R){let b=B.pend.prev;const d=env.drive;
+    if(d&&d.landedParts&&R&&R.drive&&R.drive.by)b=d.mixBase(b,{s:B.s,t:B.t},d.landedParts(env,B.pend.id,R.drive.by));
+    return {s:b.s,t:b.t,last:B.last||null,pc:B.pc||null};}
   /* One sync: pull → merge → apply locally → push (one commit), retried from the pull on a conflict.
      io: {getLocal()→{s,t}, getBase()→{s,t}|null, apply(M,newBase) (synchronous: save S and base together), setBase(b)} */
   async function syncOnce(env,cfg,io){
@@ -15244,7 +15249,7 @@ const SY_CORE=(function(){
       /* an upload whose reply was lost: if the cloud (or its history) carries our id it landed and the
          base we pushed stands; otherwise fall back to the base from before that push */
       if(B&&B.pend){const landed=!!(R&&B.pend.id&&(R.id===B.pend.id||(R.ids||[]).includes(B.pend.id)||(isObj(R.heads)&&R.heads[cfg.dev]===B.pend.id)));
-        B=landed?{s:B.s,t:B.t,last:B.pend.id,pc:B.pend.pc||null}:(B.pend.prev?{s:B.pend.prev.s,t:B.pend.prev.t,last:B.last||null,pc:B.pc||null}:null);io.setBase(B);}
+        B=landed?{s:B.s,t:B.t,last:B.pend.id,pc:B.pend.pc||null}:(B.pend.prev?halfBase(env,B,R):null);io.setBase(B);}
       /* our last upload is not in the cloud's history: another device overwrote it without seeing it.
          The base no longer describes the cloud, so combine without it (union: nothing is removed). */
       /* The overwriting doc descends from the cloud as it was before our upload, whose counters we kept (pc):
@@ -15360,7 +15365,7 @@ async function syCore(manual){
 async function syRun(manual){
   if(!syCfg())return;
   if(!manual&&Date.now()-syLastRun<4000)return;syLastRun=Date.now();
-  if(syBusy){if(manual)toast('A sync is already running.');return;}
+  if(syBusy){if(manual)toast('A sync is already running.');else sySoon();return;}   /* what was answered during a sync goes up with the next one */
   syBusy=true;
   try{
     if(navigator.locks&&navigator.locks.request)return await navigator.locks.request(syCfg().kind==='drive'?'sinus-drive':'sinus-sync',{ifAvailable:true},async lock=>{if(!lock){if(manual)toast('Another Sinus tab is syncing.');return;}return syCore(manual);});

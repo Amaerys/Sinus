@@ -1,7 +1,8 @@
 /* ===== Drive cloud model (lane 4, 26/11/2026; Projects doc claude/cloud-model.md, Sudachi cloudparts.js + google.js) =====
    Drive sync as a small core (sinus-core.json: settings, edit stamps, commit ids) plus 16 part files (sinus-part-00..15.json)
    in the hidden appDataFolder. The parts are only transport: join → SY_CORE's three-way merge (unchanged) → split.
-   - every file carries appProperties.rev (device.counter), .h (content fingerprint) and .pv (the rev it replaced);
+   - every file carries appProperties.rev (device.counter), .h (content fingerprint), .pv (the rev it replaced) and
+     .vv (the last write of every device it holds);
      one folder listing says what moved: only parts with a foreign rev come down, only parts whose content changed go up
      (at most 4 at a time); what this device read or wrote is remembered in localStorage sinus_drive_seen.
      Unchanged parts are rebuilt from the sync base (checked against the fingerprint), else downloaded.
@@ -9,7 +10,7 @@
      renamed sinus-state.json.migrated.
    - every request has a deadline (30 s; 120 s for big uploads) and safe retries with jittered backoff (network, 429, 5xx).
    - an unreadable file is renamed *.damaged-<time>.json and never overwritten; this device's copy fills its place.
-   - a part another device overwrote without reading ours (its .pv is not our rev) makes the merge run without the base
+   - a part another device overwrote without reading ours (its .vv does not hold our rev) makes the merge run without the base
      (the existing 'overwritten' path: union, nothing removed).
    - mass-delete stop: a pull that would remove ≥25 log records and ≥20% of the local log (or of the pattern scores)
      first writes a copy of this device to Drive (Sinus folder/backups/sinus-before-mass-delete-<date>.json), then asks.
@@ -167,6 +168,11 @@ const SY_PARTS=(function(){
     return out;}
   const prop=(f,k)=>(f&&f.appProperties&&f.appProperties[k])||'';
   const revOf=f=>f.name===OLD?f.id+'@'+(f.version||f.modifiedTime||''):prop(f,'rev')||('v'+(f.version||f.modifiedTime||''));
+  /* .vv says whose writes a file holds: "device.counter" of the last write of each device, newest first (a writer always reads
+     before it writes, so what it read is in its own). Kept under Drive's 124 bytes. */
+  const vvOf=f=>{const o={};prop(f,'vv').split(',').concat(prop(f,'rev')).forEach(x=>{const i=x.indexOf('.');if(i>0){const d=x.slice(0,i),n=parseInt(x.slice(i+1),36);if(n>=0)o[d]=Math.max(o[d]||0,n);}});return o;};
+  const vvText=(f,rev)=>{const d=rev.slice(0,rev.indexOf('.'));const list=[rev].concat((f?[prop(f,'rev')].concat(prop(f,'vv').split(',')):[]).filter(x=>x.indexOf('.')>0&&x.indexOf(d+'.')!==0));
+    const out=[],had={};list.forEach(x=>{const k=x.slice(0,x.indexOf('.'));if(had[k])return;had[k]=1;if(out.join(',').length+x.length<112)out.push(x);});return out.join(',');};
   /* our files, the oldest of each name (two devices creating one at once: everyone uses the oldest) */
   function byName(files){const by={},twins=[];
     files.filter(f=>ours(f.name)).sort((a,b)=>String(a.createdTime||'').localeCompare(String(b.createdTime||''))||String(a.id).localeCompare(String(b.id)))
@@ -194,7 +200,10 @@ const SY_PARTS=(function(){
     const own=r=>!!dev&&String(r).indexOf(dev+'.')===0;
     const fresh=(f,h)=>{seen.f[f.name]={rev:revOf(f),h,mine:own(revOf(f))};};
     /* a file another device wrote without reading ours: the base no longer describes the cloud */
-    const check=f=>{const sv=seen.f[f.name];if(sv&&sv.mine&&revOf(f)!==sv.rev&&prop(f,'pv')!==sv.rev)info.over=true;};
+    /* Until 24/12/2026 this went by .pv alone, the ONE write before: a second sync of the other device then looked like an overwrite,
+       and this device's last answers were counted twice. .vv remembers every device's last write; without it only the core's heads decide. */
+    const check=f=>{const sv=seen.f[f.name];if(!sv||!sv.mine||revOf(f)===sv.rev||prop(f,'pv')===sv.rev||!prop(f,'vv'))return;
+      const i=sv.rev.indexOf('.');if(!((vvOf(f)[sv.rev.slice(0,i)]||-1)>=parseInt(sv.rev.slice(i+1),36)))info.over=true;};
     let core=null;
     if(coreF){check(coreF);const sv=seen.f[CORE];
       if(sv&&sv.rev===revOf(coreF)&&isObj(seen.core)&&fp(seen.core)===sv.h)core=seen.core;
@@ -223,6 +232,14 @@ const SY_PARTS=(function(){
     if(R){if(info.holes.length||info.damaged.length||info.legacy)R.dirty=true;if(info.over&&dev)R.heads=Object.assign({},R.heads||{},{[dev]:'!overwritten'});R.drive=info;}
     env.lastPull=info;return R;}
 
+  /* An upload that broke off between two files: which parts of it are on Drive? Those that hold the write we noted down, alone or
+     under later writes of other devices. → [part numbers] */
+  function landedParts(env,id,by){const seen=loadSeen(env);const tr=isObj(seen.tried)&&seen.tried.id===id&&isObj(seen.tried.f)?seen.tried.f:null;if(!tr)return [];
+    return Object.keys(tr).filter(n=>{if(!by[n])return false;const i=tr[n].indexOf('.');return (vvOf(by[n])[tr[n].slice(0,i)]||-1)>=parseInt(tr[n].slice(i+1),36);}).map(n=>+n.slice(11,13));}
+  /* the base that belongs to such a half-finished upload: what we sent for the parts that landed, the older base for the rest */
+  function mixBase(prev,sent,landed){if(!landed.length)return prev;const a=split({s:prev.s,t:prev.t}),b=split({s:sent.s,t:sent.t});
+    const J=join(a.core,a.parts.map((p,i)=>landed.includes(i)?b.parts[i]:p));return {s:J.s,t:prev.t};}
+
   /* ---- push: split → only parts whose content changed go up (core last) → read back ---- */
   async function upload(env,f,name,text,props){bump(env,'up');(env.stats.upNames||(env.stats.upNames=[])).push(name);
     const meta=f?{appProperties:props}:{name,parents:['appDataFolder'],mimeType:'application/json',appProperties:props};const mp=multipart(meta,text);
@@ -236,11 +253,15 @@ const SY_PARTS=(function(){
     if(by[OLD]&&(!leg||revOf(by[OLD])!==leg.ver))throw CONFLICT();
     const nextRev=()=>(dev||'d')+'.'+(++seen.n).toString(36);
     const jobs=[];
-    sp.parts.forEach((p,i)=>{const name=partName(i),f=by[name],h=fp(pdata(p));if(f&&prop(f,'h')===h)return;if(!f&&isEmpty(p))return;jobs.push({name,f,h,text:JSON.stringify(p)});});
+    /* Written down BEFORE anything goes up (24/12/2026): the counter, so a rev is never used twice for two contents, and the revs
+       about to go up, so a part that landed while its reply was lost is known again as our own (landedParts), not added as another device's. */
+    sp.parts.forEach((p,i)=>{const name=partName(i),f=by[name],h=fp(pdata(p));if(f&&prop(f,'h')===h)return;if(!f&&isEmpty(p))return;jobs.push({name,f,h,rev:nextRev(),text:JSON.stringify(p)});});
+    const crev=nextRev();const old=isObj(seen.tried)&&seen.tried.id===id?seen.tried.f:{};
+    seen.tried={id,f:Object.assign({},old)};jobs.forEach(j=>{seen.tried.f[j.name]=j.rev;});saveSeen(env,seen);
     const wrote={};
-    await pool(jobs,POOL,async j=>{const rev=nextRev();const r=await upload(env,j.f,j.name,j.text,{rev,h:j.h,pv:j.f?revOf(j.f):(prevRev[j.name]||'')});
+    await pool(jobs,POOL,async j=>{const rev=j.rev;const r=await upload(env,j.f,j.name,j.text,{rev,h:j.h,pv:j.f?revOf(j.f):(prevRev[j.name]||''),vv:vvText(j.f,rev)});
       wrote[j.name]={rev,id:r&&r.id};seen.f[j.name]={rev,h:j.h,mine:true};saveSeen(env,seen);});
-    const ch=fp(sp.core);const crev=nextRev();
+    const ch=fp(sp.core);
     const cr=await upload(env,by[CORE],CORE,JSON.stringify(sp.core),{rev:crev,h:ch,pv:by[CORE]?revOf(by[CORE]):''});
     wrote[CORE]={rev:crev,id:cr&&cr.id};seen.f[CORE]={rev:crev,h:ch,mine:true};seen.core=sp.core;saveSeen(env,seen);
     /* read back: another device writing the same files at the same moment means a conflict (the retry merges it) */
@@ -253,6 +274,7 @@ const SY_PARTS=(function(){
     /* the old single file stays, renamed .migrated */
     if(back.by[OLD]){const nm=all.some(f=>f.name===MIGRATED)?'sinus-state.'+stamp()+'.migrated':MIGRATED;
       try{await req(env,DR+'/'+encodeURIComponent(back.by[OLD].id)+'?fields=id',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:nm})});bump(env,'migrated');}catch(e){}}
+    delete seen.tried;saveSeen(env,seen);
     return crev;}
 
   /* ---- mass-delete stop ---- */
@@ -302,7 +324,7 @@ const SY_PARTS=(function(){
     return {made,name,removed:old.length};}
 
   const retryDelay=fails=>RETRY_S[Math.max(0,Math.min(RETRY_S.length-1,(fails||1)-1))]*1000;
-  return {N,CORE,OLD,MIGRATED,partName,isPart,partOf,fp,split,join,sortKind,pull,push,req,listAll,MERGE_RULES,shardOf,unregistered,
+  return {N,CORE,OLD,MIGRATED,partName,isPart,partOf,fp,split,join,sortKind,pull,push,landedParts,mixBase,req,listAll,MERGE_RULES,shardOf,unregistered,
     massLoss,bringBack,makeGuard,putBackup,daily,backupsDir,retryDelay,T_NORMAL,T_BIG,POOL,RETRY_S,MASS_MIN,MASS_SHARE,KEEP_DAILY,logPaths};
 })();
 /* SY-PARTS-END */

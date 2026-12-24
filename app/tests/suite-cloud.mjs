@@ -1,7 +1,7 @@
 // The Drive cloud model, tested like a saboteur would (lane 4, 26/11/2026; Sudachi test/cloud.mjs adapted).
 // Real SY_CORE (from sinus.html) + SY_PARTS (parts/60-cloud.js) against an in-memory Drive (tests/fake-drive.js).
 // Made-up data only. Run: node tests/suite-cloud.mjs
-import { load, loadFake, checker, realisticS, makeDevice } from './cloud-lib.mjs';
+import { load, loadFake, checker, realisticS, makeDevice, rng } from './cloud-lib.mjs';
 const K = load(), { SY_CORE, SY_PARTS } = K, createFakeDrive = loadFake();
 const { check, bad, n } = checker();
 const ours = (l) => l.filter(x => x === 'sinus-core.json' || /^sinus-part-\d\d\.json$/.test(x));
@@ -65,12 +65,17 @@ A.edit(S => { S.stats.svt.n += 4; }); await A.sync();
 const svtPart = SY_PARTS.partName(SY_PARTS.partOf('stats\u0002svt'));
 const pf = g.find(svtPart, 'appDataFolder'); const pj = JSON.parse(pf.content);
 const ent = pj.e.find(e => e[0].join('.') === 'stats' && e[1] === 'svt'); ent[2] = { ...ent[2], n: ent[2].n - 4 };
-pf.content = JSON.stringify(pj); pf.appProperties = { ...pf.appProperties, rev: 'dstale99.9', pv: 'dstale99.8', h: SY_PARTS.fp({ e: pj.e, r: pj.r, w: pj.w }) }; g.touch(pf);
+pf.content = JSON.stringify(pj); pf.appProperties = { ...pf.appProperties, rev: 'dstale99.9', pv: 'dstale99.8', vv: 'dstale99.9', h: SY_PARTS.fp({ e: pj.e, r: pj.r, w: pj.w }) }; g.touch(pf);
 const svtWant = A.S.stats.svt.n;
 r = await A.sync();
 check(r.note === 'overwritten' && A.S.stats.svt.n === svtWant, `the change is not lost: the merge runs without the base (note ${r.note}, n ${A.S.stats.svt.n})`);
 await A.sync(); await B.sync();
 check(B.S.stats.svt.n === svtWant, 'and reaches the other device');
+
+console.log('the other device synced twice in between: that is no overwrite');
+{ const g2 = createFakeDrive(), P = makeDevice(K, g2, 'phone01', realisticS(3)), T = makeDevice(K, g2, 'tablet1', null); await P.sync(); await T.sync(); const n = P.S.stats.af.n, x = P.S.xp;
+  P.edit(S => { S.stats.af.n += 1; S.xp += 1; }); await P.sync(); T.edit(S => { S.stats.af.n += 2; S.xp += 2; }); await T.sync(); T.edit(S => { S.stats.af.n += 1; S.xp += 1; }); await T.sync(); const q = await P.sync(); await T.sync();
+  check(!q.note && P.S.stats.af.n === n + 4 && P.S.xp === x + 4 && T.S.stats.af.n === n + 4, `1 answer here, 2 and 1 there: 4 counted (${P.S.stats.af.n - n}; it was 5 before 24/12/2026)`); }
 
 console.log('a mass delete asks, makes a Drive copy, and Bring back works');
 const folder = g.mkdir('ECG - Sinus', 'root', { citrusApp: 'sinus' });
@@ -163,6 +168,29 @@ const g3 = createFakeDrive(); const P = makeDevice(K, g3, 'pool0001', realisticS
 check(g3.counts.maxInFlight > 1 && g3.counts.maxInFlight <= 4, `a first upload of many parts runs 2–4 at once (peak ${g3.counts.maxInFlight})`);
 const seenSaved = P.st.seen;
 check(seenSaved && seenSaved.f['sinus-core.json'] && Object.keys(seenSaved.f).length >= 10 && seenSaved.n > 0, 'what was written is remembered (sinus_drive_seen: rev and fingerprint per file, counter)');
+
+console.log('an upload that breaks off, or whose answer is lost');
+{
+  // SinSet, 24/12/2026: a phone met its own upload and took it for another device's. Here it would count the same answers twice.
+  const rand = rng(41), N = 160; let wrong = 0, broke = 0, worst = '';
+  for (let run = 0; run < N; run++) {
+    const g = createFakeDrive(), A = makeDevice(K, g, 'phone01', realisticS(run + 1, { nLog: 60 })), B = makeDevice(K, g, 'tablet1', null), real = g.fetch.bind(g);
+    await A.sync(); await B.sync(); const start = structuredClone(A.S), added = {}; let xp = 0, logs = 0;
+    const work = (D) => D.edit(S => { for (let i = 0; i < 1 + rand() * 4; i++) { const id = Object.keys(start.stats)[Math.floor(rand() * 12)], k = 1 + Math.floor(rand() * 4); S.stats[id].n += k; added[id] = (added[id] || 0) + k; S.xp += k; xp += k; S.mx.log.push([Date.now() + logs, id, 1, 5000 + logs, 0, 's', 1]); logs++; } });
+    for (let step = 0; step < 6; step++) {
+      const D = rand() < 0.65 ? A : B; work(D);
+      const stopAt = Math.floor(rand() * 7), landsFirst = rand() < 0.5; let ups = 0, dead = false;
+      if (rand() < 0.6) g.fetch = async (u, o = {}) => {
+        if (dead) throw new TypeError('Failed to fetch'); const up = /\/upload\//.test(u);
+        if (up && ups++ === stopAt) { if (landsFirst) await real(u, o); dead = true; broke++; throw new TypeError('Failed to fetch'); }
+        return real(u, o); };
+      await quiet(D.sync()); g.fetch = real; if (rand() < 0.4) work(D);
+    }
+    for (let i = 0; i < 3; i++) { await quiet(A.sync()); await quiet(B.sync()); }
+    for (const D of [A, B]) { const off = Object.keys(start.stats).filter(id => D.S.stats[id].n !== start.stats[id].n + (added[id] || 0)); if (off.length || D.S.xp !== start.xp + xp || D.S.mx.log.length !== start.mx.log.length + logs) { wrong++; worst ||= `run ${run}, ${D.name}: ${off.map(id => `${id} ${D.S.stats[id].n - start.stats[id].n} instead of ${added[id] || 0}`).join(', ')}; xp ${D.S.xp - start.xp}/${xp}; log ${D.S.mx.log.length - start.mx.log.length}/${logs}`; } }
+  }
+  check(broke > 100 && !wrong, `${N} made-up weeks on two devices, ${broke} uploads cut off at a random file: every answer counted once (${wrong} wrong${worst ? ': ' + worst : ''})`);
+}
 
 console.log('daily backups');
 const bdev = makeDevice(K, g3, 'daily001', null); const root = g3.mkdir('ECG - Sinus', 'root').id;

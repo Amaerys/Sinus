@@ -20,7 +20,7 @@ def ok(c,m):
     print(('ok   ' if c else 'FAIL ')+cur[0]+': '+m)
     if not c:fails.append(cur[0]+': '+m)
     return c
-SEED="try{if(!localStorage.getItem('%s'))localStorage.setItem('%s',JSON.stringify({ui:{look:'pixel',lookV:3,tour:1}}))}catch(e){}"%(KEY,KEY)
+SEED="try{if(!localStorage.getItem('%s'))localStorage.setItem('%s',JSON.stringify({ui:{look:'pixel',lookV:3,tour:1,urgFirst:false}}))}catch(e){}"%(KEY,KEY)
 def ctx_new(b,seed=True,vp=(1280,800)):
     c=b.new_context(viewport={'width':vp[0],'height':vp[1]},timezone_id='Asia/Riyadh',service_workers='block')
     if seed:c.add_init_script(SEED)
@@ -181,11 +181,12 @@ def f_backup(b):
 
 def f_corrupt(b):
     errs=[]
-    for name,raw in (('bad JSON','{"stats":{"nsr":{"n":3,'),('wrong types',json.dumps({'ui':{'look':'pixel','lookV':2,'tour':1},'stats':[1,2],'studied':'yes','streak':'many','meas':None,'mx':{'log':'x'},'srs':7,'round':[],'glue':'?','mock':{'hist':{}} ,'mb':5}))):
+    for name,raw in (('bad JSON','{"stats":{"nsr":{"n":3,'),('wrong types',json.dumps({'ui':{'look':'pixel','lookV':2,'tour':1,'urgFirst':False},'stats':[1,2],'studied':'yes','streak':'many','meas':None,'mx':{'log':'x'},'srs':7,'round':[],'glue':'?','mock':{'hist':{}} ,'mb':5}))):
         c=ctx_new(b,seed=False);c.add_init_script("if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');localStorage.setItem('%s',%s)}"%(KEY,json.dumps(raw)))
         e=[];pg=page(c,e);pg.goto(U+'#learn');pg.wait_for_timeout(1500)
         ok(pg.evaluate("typeof SINUS_TEST!=='undefined'&&!document.getElementById('v-learn').hidden"),'%s: the app boots to Home'%name)
         hashgo(pg,'quiz',600);ok(until(pg,"document.querySelectorAll('#qOpts [data-ans]').length>=2",4000),'%s: the quiz works'%name)
+        pg.evaluate("document.querySelector('#cfBox [data-cf]')?.click()");pg.wait_for_timeout(300)   # a repaired state asks the urgency first
         pg.click('#qOpts [data-ans]');pg.wait_for_timeout(300)
         s=state(pg);ok(isinstance(s,dict) and isinstance(s.get('stats'),dict) and isinstance(s.get('studied'),dict),'%s: state is repaired and saves (%s)'%(name,type(s).__name__))
         hashgo(pg,'concept-mistakes',500);hashgo(pg,'concept-round',500);hashgo(pg,'concept-mock',500)

@@ -7,7 +7,7 @@ U='http://127.0.0.1:%s/index.html'%port
 fails=[]
 def ck(c,msg):
     if not c:fails.append(msg)
-INIT="try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'%s',lookV:3,tour:1}}))}catch(e){}"
+INIT="try{if(!localStorage.getItem('sinus-ecg-v1'))localStorage.setItem('sinus-ecg-v1',JSON.stringify({ui:{look:'%s',lookV:3,tour:1,urgFirst:false}}))}catch(e){}"
 with sync_playwright() as p:
     b=p.chromium.launch()
     for look in ('pixel','classic','night'):
