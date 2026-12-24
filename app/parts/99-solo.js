@@ -11,7 +11,7 @@ const soloGet=()=>{try{return JSON.parse(localStorage.getItem(SOLO_K)||'null');}
 const soloSet=o=>{try{localStorage.setItem(SOLO_K,JSON.stringify(Object.assign(soloGet()||{},o)));}catch(e){}};
 const soloSynced=()=>{try{const c=JSON.parse(localStorage.getItem('sinus_sync')||'null');return !!(c&&(c.client||c.token));}catch(e){return false;}};
 function solo(){return !!soloGet()&&!soloSynced();}
-function soloClass(){document.documentElement.classList.toggle('solo',solo());}
+function soloClass(){document.documentElement.classList.toggle('solo',solo());try{gTopPaint();}catch(e){}}   /* the Sign in button at the top was painted before this person was known to be new */
 /* nothing saved here before (neither store holds anything): a new user */
 (function mark(n){
   if(S_LOAD!=='none'||soloGet()||soloSynced()){soloClass();return;}
