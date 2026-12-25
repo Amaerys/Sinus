@@ -1,0 +1,3 @@
+/* 25/12/2026: a Galaxy Tab S8 Ultra held sideways is 1480 x 924 CSS px. The page stopped at 1180 px there; now the ECG gets the width.
+   Upright (924) Sinus already used all of it. The phone and the monitor (from 1600 px) keep their own page. */
+@media (min-width:1240px) and (max-width:1599px){.wrap{max-width:1420px}}
